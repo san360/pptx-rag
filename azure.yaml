@@ -1,0 +1,40 @@
+name: pptx-rag
+metadata:
+  template: pptx-rag@0.1.0
+infra:
+  provider: bicep
+  path: infra
+
+services:
+  backend:
+    project: ./backend
+    host: containerapp
+    language: docker
+    module: backend
+    apiVersion: 2025-02-02-preview
+    docker:
+      path: ./Dockerfile
+      context: ../
+      remoteBuild: true
+
+  processor:
+    project: ./processor
+    host: containerapp
+    language: docker
+    module: processor
+    apiVersion: 2025-02-02-preview
+    docker:
+      path: ./Dockerfile
+      context: ../
+      remoteBuild: true
+
+  frontend:
+    project: ./frontend
+    host: containerapp
+    language: docker
+    module: frontend
+    apiVersion: 2025-02-02-preview
+    docker:
+      path: ./Dockerfile
+      context: ../
+      remoteBuild: true

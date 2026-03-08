@@ -1,0 +1,36 @@
+# Python
+.venv/
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Node / Frontend
+node_modules/
+frontend/dist/
+frontend/.vite/
+
+# Environment & secrets
+.env
+.env.local
+.env.*.local
+
+# Azure Developer CLI (contains provisioned secrets & connection strings)
+.azure/
+
+# Data directories (keep structure via .gitkeep)
+data/uploads/*
+data/processed/*
+!data/uploads/.gitkeep
+!data/processed/.gitkeep
+!data/samples/
+
+# OS
+.DS_Store
+Thumbs.db
+
+# IDE
+.idea/

@@ -1,0 +1,63 @@
+{
+  "$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentParameters.json#",
+  "contentVersion": "1.0.0.0",
+  "parameters": {
+    "environmentName": {
+      "value": "${AZURE_ENV_NAME}"
+    },
+    "location": {
+      "value": "${AZURE_LOCATION}"
+    },
+    "appName": {
+      "value": "${AZURE_BACKEND_APP_NAME}"
+    },
+    "containerRegistryName": {
+      "value": "${AZURE_CONTAINER_REGISTRY_NAME}"
+    },
+    "containerAppsEnvironmentName": {
+      "value": "${AZURE_CONTAINER_APPS_ENVIRONMENT_NAME}"
+    },
+    "containerAppsDefaultDomain": {
+      "value": "${AZURE_CONTAINER_APPS_ENVIRONMENT_DEFAULT_DOMAIN}"
+    },
+    "storageMountName": {
+      "value": "${AZURE_CONTAINER_APPS_STORAGE_NAME}"
+    },
+    "imageName": {
+      "value": "${SERVICE_BACKEND_IMAGE_NAME}"
+    },
+    "identityId": {
+      "value": "${AZURE_BACKEND_IDENTITY_ID}"
+    },
+    "identityClientId": {
+      "value": "${AZURE_BACKEND_IDENTITY_CLIENT_ID}"
+    },
+    "appInsightsConnectionString": {
+      "value": "${AZURE_APP_INSIGHTS_CONNECTION_STRING}"
+    },
+    "aiFoundryEndpoint": {
+      "value": "${AZURE_AI_FOUNDRY_RESOURCE_ENDPOINT}"
+    },
+    "chatDeploymentName": {
+      "value": "${AZURE_OPENAI_CHAT_DEPLOYMENT}"
+    },
+    "embeddingDeploymentName": {
+      "value": "${AZURE_OPENAI_EMBEDDING_DEPLOYMENT}"
+    },
+    "searchServiceEndpoint": {
+      "value": "${AZURE_SEARCH_SERVICE_ENDPOINT}"
+    },
+    "searchAdminKey": {
+      "value": "${AZURE_SEARCH_ADMIN_KEY}"
+    },
+    "searchIndexName": {
+      "value": "${AZURE_SEARCH_INDEX_NAME}"
+    },
+    "tenantId": {
+      "value": "${AZURE_TENANT_ID}"
+    },
+    "processorAppName": {
+      "value": "${AZURE_PROCESSOR_APP_NAME}"
+    }
+  }
+}

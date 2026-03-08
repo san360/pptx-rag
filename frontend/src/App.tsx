@@ -1,0 +1,132 @@
+import { ChangeEvent, FormEvent, useState } from 'react'
+import ReactMarkdown from 'react-markdown'
+
+import {
+  SearchHit,
+  SearchResponse,
+  searchProjects,
+  uploadDeck,
+} from './api'
+import './styles.css'
+
+export default function App() {
+  const [searchResults, setSearchResults] = useState<SearchHit[]>([])
+  const [searchMeta, setSearchMeta] = useState<SearchResponse | null>(null)
+  const [query, setQuery] = useState('')
+  const [selectedFile, setSelectedFile] = useState<File | null>(null)
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+
+  async function handleSearch(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    setBusy(true)
+    setError(null)
+    try {
+      const response = await searchProjects(query)
+      setSearchResults(response.items)
+      setSearchMeta(response)
+    } catch (searchError) {
+      setError(searchError instanceof Error ? searchError.message : 'Search failed')
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  async function handleUpload(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    if (!selectedFile) {
+      setError('Choose a PPTX file first')
+      return
+    }
+
+    setBusy(true)
+    setError(null)
+    try {
+      const processed = await uploadDeck(selectedFile)
+      setSelectedFile(null)
+
+      // Auto-search AI Search with the processed deck's project name
+      const autoQuery = processed.project_name || processed.file_name
+      setQuery(autoQuery)
+      const response = await searchProjects(autoQuery)
+      setSearchResults(response.items)
+      setSearchMeta(response)
+    } catch (uploadError) {
+      setError(uploadError instanceof Error ? uploadError.message : 'Upload failed')
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  function onFileChange(event: ChangeEvent<HTMLInputElement>) {
+    const nextFile = event.target.files?.[0] || null
+    setSelectedFile(nextFile)
+  }
+
+  return (
+    <div className="app-shell">
+      <header className="hero">
+        <div>
+          <p className="eyebrow">Containerized roadmap extraction</p>
+          <h1>PPTX RAG Control Room</h1>
+          <p className="hero-copy">
+            Upload a PPTX deck for processing, then ask natural-language questions. An LLM synthesizes the answer from Azure AI Search results.
+          </p>
+        </div>
+        <div className="hero-panel">
+          <span>{searchMeta ? `${searchMeta.total} results` : 'No search yet'}</span>
+          <span>{searchMeta ? `Provider: ${searchMeta.provider}` : 'Search provider detected at runtime'}</span>
+        </div>
+      </header>
+
+      <main className="dashboard">
+        <section className="panel controls-panel">
+          <form className="search-form" onSubmit={handleSearch}>
+            <label htmlFor="search">Search extracted projects</label>
+            <div className="search-row">
+              <input
+                id="search"
+                value={query}
+                onChange={(event) => setQuery(event.target.value)}
+                placeholder="roadmap, zero trust, migration wave, Q3"
+              />
+              <button disabled={busy} type="submit">
+                Search
+              </button>
+            </div>
+          </form>
+
+          <form className="upload-form" onSubmit={handleUpload}>
+            <label htmlFor="deck-upload">Upload a PPTX deck</label>
+            <input id="deck-upload" accept=".pptx" onChange={onFileChange} type="file" />
+            <button disabled={busy} type="submit">
+              Upload And Process
+            </button>
+          </form>
+
+          {error ? <p className="error-banner">{error}</p> : null}
+        </section>
+
+        <section className="panel results-panel">
+          <div className="results-header">
+            <h2>AI Search results</h2>
+          </div>
+
+          {searchMeta?.answer ? (
+            <div className="answer-box">
+              <h3>Answer</h3>
+              <ReactMarkdown>{searchMeta.answer}</ReactMarkdown>
+            </div>
+          ) : null}
+
+          {searchResults.length ? (
+            <details className="raw-results-panel">
+              <summary>View raw AI Search results ({searchResults.length} documents)</summary>
+              <pre className="raw-results-json">{JSON.stringify(searchResults.map(h => h.raw_document), null, 2)}</pre>
+            </details>
+          ) : <p>Run a search or upload a PPTX to see AI Search results here.</p>}
+        </section>
+      </main>
+    </div>
+  )
+}

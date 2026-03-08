@@ -1,0 +1,30 @@
+{
+  "$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentParameters.json#",
+  "contentVersion": "1.0.0.0",
+  "parameters": {
+    "environmentName": {
+      "value": "${AZURE_ENV_NAME}"
+    },
+    "location": {
+      "value": "${AZURE_LOCATION}"
+    },
+    "appName": {
+      "value": "${AZURE_FRONTEND_APP_NAME}"
+    },
+    "containerRegistryName": {
+      "value": "${AZURE_CONTAINER_REGISTRY_NAME}"
+    },
+    "containerAppsEnvironmentName": {
+      "value": "${AZURE_CONTAINER_APPS_ENVIRONMENT_NAME}"
+    },
+    "containerAppsDefaultDomain": {
+      "value": "${AZURE_CONTAINER_APPS_ENVIRONMENT_DEFAULT_DOMAIN}"
+    },
+    "imageName": {
+      "value": "${SERVICE_FRONTEND_IMAGE_NAME}"
+    },
+    "identityId": {
+      "value": "${AZURE_FRONTEND_IDENTITY_ID}"
+    }
+  }
+}
