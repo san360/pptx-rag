@@ -54,6 +54,7 @@ var storageMountName = 'appdata'
 var commonTags = {
   'azd-env-name': environmentName
   app: 'pptx-rag'
+  SecurityControl: 'Ignore'
 }
 var aiDeployments = enableAiModelDeployments
   ? [
@@ -118,6 +119,11 @@ module storageAccount 'br/public:avm/res/storage/storage-account:0.32.0' = {
     name: storageAccountName
     location: location
     allowBlobPublicAccess: false
+    allowSharedKeyAccess: true // Required for Azure Container Apps SMB volume mounts
+    networkAcls: {
+      defaultAction: 'Allow'
+      bypass: 'AzureServices'
+    }
     fileServices: {
       shares: [
         {

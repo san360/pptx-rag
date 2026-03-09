@@ -20,6 +20,9 @@
     "containerAppsDefaultDomain": {
       "value": "${AZURE_CONTAINER_APPS_ENVIRONMENT_DEFAULT_DOMAIN}"
     },
+    "backendAppName": {
+      "value": "${AZURE_BACKEND_APP_NAME}"
+    },
     "imageName": {
       "value": "${SERVICE_FRONTEND_IMAGE_NAME}"
     },

@@ -466,6 +466,52 @@ input {
   margin-bottom: 0;
 }
 
+.sample-queries {
+  display: grid;
+  gap: 0.5rem;
+}
+
+.sample-queries label {
+  font-weight: 600;
+  font-size: 0.92rem;
+  color: rgba(20, 35, 31, 0.72);
+}
+
+.sample-query-row {
+  display: grid;
+  grid-template-columns: 1fr auto auto;
+  gap: 0.4rem;
+  align-items: center;
+  background: rgba(20, 35, 31, 0.04);
+  border: 1px solid rgba(20, 35, 31, 0.08);
+  border-radius: 14px;
+  padding: 0.5rem 0.65rem;
+}
+
+.sample-query-text {
+  font-size: 0.84rem;
+  line-height: 1.3;
+}
+
+.copy-btn,
+.use-btn {
+  padding: 0.35rem 0.6rem;
+  font-size: 0.78rem;
+  border-radius: 10px;
+  box-shadow: none;
+  min-width: 0;
+}
+
+.copy-btn {
+  background: rgba(20, 35, 31, 0.08);
+  color: #14231f;
+}
+
+.use-btn {
+  background: linear-gradient(135deg, var(--teal), #16938a);
+  color: #f8fffd;
+}
+
 @media (max-width: 960px) {
   .app-shell {
     padding: 1rem;

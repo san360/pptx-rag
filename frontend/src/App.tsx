@@ -96,6 +96,33 @@ export default function App() {
             </div>
           </form>
 
+          <div className="sample-queries">
+            <label>Sample queries</label>
+            {[
+              'List all the projects running late',
+              'Summary of all the projects by status',
+            ].map((q) => (
+              <div key={q} className="sample-query-row">
+                <span className="sample-query-text">{q}</span>
+                <button
+                  type="button"
+                  className="copy-btn"
+                  title="Copy to clipboard"
+                  onClick={() => navigator.clipboard.writeText(q)}
+                >
+                  ⎘
+                </button>
+                <button
+                  type="button"
+                  className="use-btn"
+                  onClick={() => setQuery(q)}
+                >
+                  Use
+                </button>
+              </div>
+            ))}
+          </div>
+
           <form className="upload-form" onSubmit={handleUpload}>
             <label htmlFor="deck-upload">Upload a PPTX deck</label>
             <input id="deck-upload" accept=".pptx" onChange={onFileChange} type="file" />

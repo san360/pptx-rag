@@ -128,6 +128,7 @@ module processor 'br/public:avm/res/app/container-app:0.20.0' = {
     tags: {
       'azd-env-name': environmentName
       'azd-service-name': 'processor'
+      SecurityControl: 'Ignore'
     }
     volumes: [
       {

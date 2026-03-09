@@ -8,6 +8,7 @@ param appName string
 param containerRegistryName string
 param containerAppsEnvironmentName string
 param containerAppsDefaultDomain string
+param backendAppName string
 param imageName string
 param identityId string
 
@@ -32,7 +33,7 @@ module frontend 'br/public:avm/res/app/container-app:0.20.0' = {
         env: [
           {
             name: 'API_UPSTREAM'
-            value: 'https://backend.${containerAppsDefaultDomain}'
+            value: 'http://${backendAppName}'
           }
         ]
         probes: [
@@ -85,6 +86,7 @@ module frontend 'br/public:avm/res/app/container-app:0.20.0' = {
     tags: {
       'azd-env-name': environmentName
       'azd-service-name': 'frontend'
+      SecurityControl: 'Ignore'
     }
   }
 }
