@@ -54,11 +54,12 @@ flowchart TD
 
 ## What Is Implemented Now
 
-- The backend search endpoint is still local file-based and reads JSON files from data/processed.
+- The backend search endpoint (`/api/projects/search`) uses Azure AI Search when `AZURE_SEARCH_SERVICE_ENDPOINT`, `AZURE_SEARCH_ADMIN_KEY`, `AZURE_OPENAI_EMBEDDING_DEPLOYMENT`, and `AZURE_AI_FOUNDRY_RESOURCE_ENDPOINT` are configured. It falls back to local file-based search over `data/processed` when those settings are missing.
+- When Azure AI Search is configured, newly uploaded decks are automatically indexed at upload time via the backend's `AiSearchClient.index_deck()` call.
 - Selective LLM calls happen only for slides marked visual_heavy.
 - Prompt text now lives in markdown files under processor/prompts/ and is loaded by processor/visual_llm.py.
 - Processor logs now emit start, failure, completion, latency, and token usage information for each LLM call.
-- Azure AI Search is provisioned at the infrastructure layer, but the index itself is still created manually with the scripts for POC use.
+- Azure AI Search is provisioned at the infrastructure layer. The index can be created manually with the scripts for POC use, or populated automatically on upload when the backend is configured.
 
 ## Manual POC Steps
 

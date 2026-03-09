@@ -65,108 +65,60 @@ Traditional RAG systems chunk documents into ~500-1000 token segments for embedd
 
 ### 4.1 High-Level Data Flow
 
-```
-                    ┌──────────────────────────────────────────────┐
-                    │          Azure Blob Storage                  │
-                    │          (PPTX Upload Container)             │
-                    └────────────────┬─────────────────────────────┘
-                                     │ Event Grid Trigger
-                                     ▼
-                    ┌──────────────────────────────────────────────┐
-                    │          Backend API                         │
-                    │          (FastAPI Orchestrator)              │
-                    │                                              │
-                    │  ● Uploads PPTX files                        │
-                    │  ● Dispatches processing jobs                │
-                    │  ● Serves structured project data            │
-                    └────────────────┬─────────────────────────────┘
-                                     │ HTTP
-                                     ▼
-                    ┌──────────────────────────────────────────────┐
-                    │          Processor Service                   │
-                    │          (FastAPI Worker Container)          │
-                    │                                              │
-                    │  ┌─────────────────────────────────────┐    │
-                    │  │  Stage 1: Programmatic Triage       │    │
-                    │  │  (python-pptx)                      │    │
-                    │  │  ● Extract all text per slide       │    │
-                    │  │  ● Extract tables → markdown        │    │
-                    │  │  ● Extract chart data → JSON        │    │
-                    │  │  ● Detect visual-heavy slides       │    │
-                    │  │  ● Extract speaker notes            │    │
-                    │  │  ● Extract core properties          │    │
-                    │  └──────────────┬──────────────────────┘    │
-                    │                 │                             │
-                    │  ┌──────────────▼──────────────────────┐    │
-                    │  │  Stage 2: Visual Extraction          │    │
-                    │  │  (LibreOffice → pdf2image)           │    │
-                    │  │  ● Convert PPTX → PDF → PNG          │    │
-                    │  │  ● Only for slides flagged as       │    │
-                    │  │    visual-heavy in Stage 1           │    │
-                    │  └──────────────┬──────────────────────┘    │
-                    │                 │                             │
-                    │  ┌──────────────▼──────────────────────┐    │
-                    │  │  Stage 3: LLM Vision Analysis       │    │
-                    │  │  (Azure OpenAI GPT-4o/GPT-5)        │    │
-                    │  │  ● Send slide images + extracted    │    │
-                    │  │    text as context                   │    │
-                    │  │  ● Describe Gantt charts, diagrams  │    │
-                    │  │  ● Extract milestones, dates,       │    │
-                    │  │    dependencies from visuals         │    │
-                    │  └──────────────┬──────────────────────┘    │
-                    │                 │                             │
-                    │  ┌──────────────▼──────────────────────┐    │
-                    │  │  Stage 4: Document Structuring       │    │
-                    │  │  (Azure OpenAI GPT-4o/GPT-5)        │    │
-                    │  │  ● Merge programmatic + vision data │    │
-                    │  │  ● Produce structured JSON per deck │    │
-                    │  │  ● Validate against schema          │    │
-                    │  └──────────────┬──────────────────────┘    │
-                    │                 │                             │
-                    │  ┌──────────────▼──────────────────────┐    │
-                    │  │  Stage 5: Indexing                   │    │
-                    │  │  ● Compute embeddings (summary)     │    │
-                    │  │  ● Push to Azure AI Search           │    │
-                    │  │  ● Store raw JSON in Blob Storage   │    │
-                    │  └─────────────────────────────────────┘    │
-                    └──────────────────────────────────────────────┘
-                                     │
-                                     ▼
-                    ┌──────────────────────────────────────────────┐
-                    │          Azure AI Search                     │
-                    │          (Structured Project Index)          │
-                    └────────────────┬─────────────────────────────┘
-                                     │
-                                     ▼
-                    ┌──────────────────────────────────────────────┐
-                    │     Azure AI Foundry Agent                   │
-                    │     ● AI Search tool (retrieval)             │
-                    │     ● Code Interpreter (timeline analysis)   │
-                    │     ● Function Calling (custom queries)      │
-                    └────────────────┬─────────────────────────────┘
-                                     │
-                                     ▼
-                    ┌──────────────────────────────────────────────┐
-                    │     React + Vite Frontend                    │
-                    │     (Container App / Static Hosting)         │
-                    │     ● Chat interface                         │
-                    │     ● File upload                            │
-                    │     ● Project dashboard                     │
-                    └──────────────────────────────────────────────┘
+```mermaid
+flowchart TD
+    subgraph Storage["Azure Files / Local Volume"]
+        ST["PPTX Upload Storage"]
+    end
+
+    subgraph Backend["Backend API — FastAPI Orchestrator"]
+        B1["Upload PPTX files"]
+        B2["Dispatch processing jobs"]
+        B3["Serve structured project data"]
+        B4["Search via Azure AI Search or local fallback"]
+    end
+
+    subgraph Processor["Processor Service — FastAPI Worker Container"]
+        S1["Stage 1: Programmatic Triage\n(python-pptx)\n• Extract text, tables, chart data\n• Detect visual-heavy slides\n• Extract speaker notes & properties"]
+        S2["Stage 2: Visual Extraction\n(LibreOffice → pdf2image)\n• Render flagged slides to PNG"]
+        S3["Stage 3: LLM Vision Analysis\n(Azure OpenAI GPT-4o)\n• Send slide images + text context\n• Extract milestones, dates, dependencies"]
+        S4["Stage 4: Document Structuring\n• Merge programmatic + vision data\n• Produce structured JSON per deck"]
+    end
+
+    subgraph Index["Azure AI Search"]
+        IDX["Structured Slide Index\n(manual POC via scripts)"]
+    end
+
+    subgraph Frontend["React + Vite Frontend — Container App"]
+        FE1["File upload"]
+        FE2["Project search & dashboard"]
+    end
+
+    FE1 -->|"POST /api/process/upload"| B1
+    B1 --> ST
+    B1 -->|"HTTP POST /process"| S1
+    S1 --> S2
+    S2 --> S3
+    S3 --> S4
+    S4 -->|"Write JSON"| ST
+    S4 -.->|"Index deck (when AI Search configured)"| IDX
+    FE2 -->|"GET /api/projects/search"| B4
+    B4 -->|"Azure AI Search"| IDX
+    B4 -->|"Local fallback"| ST
+    B3 -->|"GET /api/projects"| ST
 ```
 
 ### 4.2 Azure Resource Map
 
 | Resource | Purpose | SKU/Tier |
 |---|---|---|
-| **Azure Blob Storage** | PPTX file storage + processed JSON output | Standard LRS |
-| **Azure Function App** | Ingestion pipeline orchestrator | Consumption (Linux, Python) |
-| **Azure OpenAI Service** | GPT-4o/GPT-5 for vision + structuring + chat, text-embedding-3-large for vectors | Standard S0 |
-| **Azure AI Search** | Structured project index with hybrid search | Basic (S1 for production) |
-| **Azure Container Apps** | Backend API + frontend hosting | Consumption |
-| **Azure Container Registry** | Docker images for Streamlit app | Basic |
-| **Azure AI Foundry** | Agent orchestration with tool-use | Standard |
-| **Azure Monitor / App Insights** | Observability | Pay-as-you-go |
+| **Azure Storage Account** | Azure Files share mounted at `/workspace/data` for uploads and processed JSON | Standard LRS |
+| **Azure OpenAI Service** | GPT-4o for vision + structuring, text-embedding-3-large for vectors | Standard S0 (via Azure AI Services account) |
+| **Azure AI Search** | Structured slide-level index with hybrid search | Basic |
+| **Azure Container Apps** | Backend API + Processor worker + React frontend (3 apps) | Consumption |
+| **Azure Container Registry** | Remote Docker builds for all 3 services | Basic |
+| **Azure AI Foundry** | AI Services account with project management enabled | Standard |
+| **Azure Monitor / App Insights** | Observability via Log Analytics workspace | Pay-as-you-go |
 
 ---
 
@@ -199,7 +151,7 @@ Only flagged slides are rendered to images:
 - **pdf2image** extracts only the flagged slide pages as PNG (300 DPI)
 - This saves significant LLM API costs at scale (500+ docs) — typically only 30-50% of slides need vision analysis
 
-**Docker consideration**: The Function App container needs LibreOffice installed (~500MB). Use a custom Docker image with `libreoffice-writer libreoffice-impress poppler-utils` pre-installed.
+**Docker consideration**: The processor container needs LibreOffice installed (~500MB). The Dockerfile includes `libreoffice-writer libreoffice-impress poppler-utils` pre-installed.
 
 ### 5.3 Stage 3: LLM Vision Analysis
 
@@ -247,68 +199,68 @@ Push the structured JSON into Azure AI Search with:
 
 The index stores one document per PPTX file:
 
-```
-Index: "projects"
-─────────────────────────────────────────────────────
-Field                     Type              Features
-─────────────────────────────────────────────────────
-id                        String            Key
-file_name                 String            Filterable, Sortable
-file_path                 String            Retrievable
-ingestion_date            DateTimeOffset    Filterable, Sortable
-project_name              String            Searchable, Filterable
-project_status            String            Filterable, Facetable
-project_summary           String            Searchable
-project_description       String            Searchable
-project_owner             String            Filterable, Facetable
-team                      String            Filterable, Facetable
-start_date                DateTimeOffset    Filterable, Sortable
-end_date                  DateTimeOffset    Filterable, Sortable
-current_phase             String            Filterable, Facetable
-phases                    Collection(Complex)
-  ├── phase_name          String            Searchable
-  ├── status              String            Filterable
-  ├── start_date          DateTimeOffset    Filterable
-  ├── end_date            DateTimeOffset    Filterable
-  └── description         String            Searchable
-milestones                Collection(Complex)
-  ├── name                String            Searchable
-  ├── date                DateTimeOffset    Filterable, Sortable
-  ├── status              String            Filterable
-  ├── owner               String            Filterable
-  ├── dependencies        Collection(String)
-  └── description         String            Searchable
-risks                     Collection(Complex)
-  ├── description         String            Searchable
-  ├── severity            String            Filterable
-  ├── mitigation          String            Searchable
-  └── owner               String            Filterable
-key_decisions             Collection(Complex)
-  ├── decision            String            Searchable
-  ├── date                DateTimeOffset    Filterable
-  └── rationale           String            Searchable
-resources                 Collection(Complex)
-  ├── name                String            Filterable
-  ├── role                String            Filterable
-  └── allocation          String
-technologies              Collection(String) Filterable, Facetable
-slide_summaries           Collection(Complex)
-  ├── slide_number        Int32
-  ├── title               String            Searchable
-  ├── content_summary     String            Searchable
-  └── visual_description  String            Searchable
-full_text                 String            Searchable
-summary_vector            Collection(Single) Vector (1536 dims)
-extraction_confidence     Double            Filterable
-raw_json_path             String            Retrievable
-─────────────────────────────────────────────────────
+```mermaid
+classDiagram
+    class SlideDocument {
+        <<Index: pptx-slides>>
+        +String id [Key]
+        +String file_name [Filterable, Sortable]
+        +String deck_id [Filterable]
+        +Int32 slide_number [Filterable, Sortable]
+        +String title [Searchable]
+        +String content [Searchable]
+        +String project_summary [Searchable]
+        +String notes [Searchable]
+        +String visual_analysis [Searchable]
+        +Collection~Single~ content_vector [Vector 1536d]
+    }
+
+    class ProcessedDeckJSON {
+        <<Local JSON: data/processed>>
+        +String id
+        +String file_name
+        +String project_name
+        +String project_summary
+        +List~SlideData~ slides
+        +List~Milestone~ milestones
+        +List~RiskItem~ risks
+        +List~String~ technologies
+    }
+
+    class SlideData {
+        +Int slide_number
+        +String title
+        +String content
+        +String notes
+        +Bool visual_heavy
+        +VisualInsight visual_insight
+    }
+
+    class Milestone {
+        +String name
+        +String date
+        +String status
+        +String owner
+    }
+
+    class RiskItem {
+        +String description
+        +String severity
+        +String mitigation
+    }
+
+    ProcessedDeckJSON "1" --> "*" SlideData
+    ProcessedDeckJSON "1" --> "*" Milestone
+    ProcessedDeckJSON "1" --> "*" RiskItem
+    SlideDocument .. SlideData : indexed from
 ```
 
+> **Note:** The POC index (`pptx-slides`) stores **one document per slide** so citations point to `file_name#slide-N`. The full structured deck JSON is stored locally in `data/processed/` and served by the backend API.
+
 **Search configuration:**
-- **Semantic configuration**: Prioritize `project_summary`, `project_description` as title/content fields
-- **Scoring profile**: Boost `project_name`, `milestones.name`, `project_summary`
-- **Vector search**: HNSW algorithm on `summary_vector` using text-embedding-3-large (1536 dims)
-- **Hybrid search**: Combine keyword + vector for best results
+- **Semantic configuration**: Prioritize `title`, `content`, `project_summary`, `notes`, `visual_analysis` as key fields
+- **Vector search**: HNSW algorithm on `content_vector` using text-embedding-3-large (1536 dims)
+- **Hybrid search**: Combine keyword + vector + semantic captions for best results
 
 ---
 
@@ -355,27 +307,21 @@ The agent should understand it's querying a structured project index. It should:
 
 ```
 pptx-rag/
-├── azure.yaml                    # azd project definition
+├── azure.yaml                     # azd project definition (3 Docker services)
+├── docker-compose.yml             # Local development compose file
 ├── infra/
-│   ├── main.bicep                # Main orchestration
-│   ├── main.parameters.json      # Environment parameters
-│   ├── abbreviations.json        # Resource naming conventions
-│   ├── modules/
-│   │   ├── ai-search.bicep       # Azure AI Search
-│   │   ├── openai.bicep           # Azure OpenAI with model deployments
-│   │   ├── storage.bicep          # Blob Storage (upload + processed containers)
-│   │   ├── function-app.bicep     # Azure Function App (ingestion pipeline)
-│   │   ├── container-apps.bicep   # Container Apps Environment + Streamlit app
-│   │   ├── container-registry.bicep # ACR for Docker images
-│   │   ├── foundry.bicep          # AI Foundry hub + project
-│   │   ├── monitoring.bicep       # App Insights + Log Analytics
-│   │   └── security.bicep         # Managed identities + role assignments
-│   └── scripts/
-│       ├── create-search-index.sh # Post-provisioning: create AI Search index
-│       └── deploy-agent.sh        # Post-provisioning: deploy Foundry Agent
+│   ├── main.bicep                 # Shared infrastructure (AVM modules)
+│   ├── main.parameters.json       # Environment parameters
+│   ├── backend.bicep              # Backend Container App (AVM module)
+│   ├── backend.parameters.json
+│   ├── processor.bicep            # Processor Container App (AVM module)
+│   ├── processor.parameters.json
+│   ├── frontend.bicep             # Frontend Container App (AVM module)
+│   └── frontend.parameters.json
 ├── backend/                       # FastAPI orchestration API
 │   ├── Dockerfile
 │   ├── app.py                     # API entry point
+│   ├── ai_search.py               # Azure AI Search client + indexing
 │   ├── config.py                  # Environment management
 │   ├── models.py                  # API contract models
 │   ├── processor_client.py        # Calls processor container
@@ -388,62 +334,68 @@ pptx-rag/
 │   ├── models.py                  # Structured extraction models
 │   ├── pptx_extractor.py          # python-pptx programmatic extraction
 │   ├── slide_renderer.py          # LibreOffice → pdf2image rendering
+│   ├── visual_llm.py              # Azure OpenAI vision analysis
 │   ├── pipeline.py                # Structuring + persistence logic
-│   └── requirements.txt
+│   ├── requirements.txt
+│   └── prompts/
+│       ├── slide_analysis_system.md
+│       └── slide_analysis_user.md
 ├── frontend/                      # React + Vite application
-│   ├── Dockerfile
+│   ├── Dockerfile                 # nginx-based production image
 │   ├── package.json
 │   ├── vite.config.ts
+│   ├── tsconfig.json
 │   ├── index.html
 │   └── src/
 │       ├── main.tsx
 │       ├── App.tsx
 │       ├── api.ts
-│       └── styles.css
+│       ├── styles.css
+│       └── vite-env.d.ts
 ├── data/
-│   └── samples/                   # Sample PPTX files for testing
+│   ├── samples/                   # Generated PPTX files for testing
+│   ├── uploads/                   # Uploaded PPTX files
+│   └── processed/                 # Structured JSON output + assets
 ├── docs/
-│   └── ARCHITECTURE_AND_PLAN.md   # This document
-├── tests/
-│   ├── test_extraction.py
-│   ├── test_structuring.py
-│   └── test_indexing.py
+│   ├── ARCHITECTURE_AND_PLAN.md   # This document
+│   └── PROCESSING_AND_SEARCH_FLOW.md
 └── scripts/
-    ├── local-dev.sh               # Local development setup
-    └── generate-sample-pptx.py    # Script to create sample test data
+    ├── dev-up.sh                  # Local development startup
+    ├── generate_sample_pptx.py    # Create sample test data
+    ├── ai_search_common.py        # Shared AI Search config
+    ├── create_ai_search_index.py  # Create AI Search index schema
+    ├── index_processed_decks.py   # Upload processed JSON to AI Search
+    ├── query_ai_search.py         # Query AI Search (keyword/vector/hybrid)
+    └── requirements.txt
 ```
 
 ### 8.2 azd Configuration (azure.yaml)
 
-The `azure.yaml` should define three services:
-1. **backend** — FastAPI orchestration API
-2. **processor** — containerized PPTX worker with LibreOffice
-3. **frontend** — Vite/React frontend
+`azure.yaml` defines three Docker-language services deployed to Azure Container Apps with remote ACR builds:
+1. **backend** — FastAPI orchestration API (module: `backend`)
+2. **processor** — containerized PPTX worker with LibreOffice (module: `processor`)
+3. **frontend** — React + Vite frontend behind nginx (module: `frontend`)
+
+Each service's Bicep module lives in `infra/{service}.bicep` and uses Azure Verified Modules for Container Apps.
 
 ### 8.3 Deployment Flow
 
-```
-azd auth login
-azd init
-azd env new pptx-rag-dev
-azd up
-  ├── azd provision (Bicep → Azure resources)
-  │   ├── Resource Group
-  │   ├── Storage Account + containers (pptx-uploads, processed)
-  │   ├── Azure OpenAI (gpt-4o + text-embedding-3-large deployments)
-  │   ├── Azure AI Search (Basic tier)
-  │   ├── Function App (containerized)
-  │   ├── Container Apps Env + Streamlit app
-  │   ├── Container Registry
-  │   ├── AI Foundry Hub + Project
-  │   ├── App Insights + Log Analytics
-  │   └── Managed Identity + RBAC role assignments
-  ├── azd deploy
-  │   ├── Build & push ingestion Function container → ACR
-  │   └── Build & push Streamlit container → ACR → Container Apps
-  └── Post-provision hooks
-      ├── Create AI Search index with schema
-      └── Configure Foundry Agent with tools
+```mermaid
+flowchart TD
+    A["azd auth login"] --> B["azd up"]
+    B --> C["azd provision\n(Bicep → Azure resources)"]
+    B --> D["azd deploy\n(remote Docker builds)"]
+
+    C --> C1["Resource Group"]
+    C --> C2["Storage Account + Azure Files share"]
+    C --> C3["Azure AI Services account\n(OpenAI chat + embedding deployments)"]
+    C --> C4["Azure AI Search (Basic tier)"]
+    C --> C5["Container Apps Environment\n+ Log Analytics + App Insights"]
+    C --> C6["Azure Container Registry"]
+
+    D --> D1["Build & push backend → ACR → Container App"]
+    D --> D2["Build & push processor → ACR → Container App"]
+    D --> D3["Build & push frontend → ACR → Container App"]
 ```
 
 ---
@@ -484,27 +436,27 @@ These samples will include:
 ## 10. Implementation Phases
 
 ### Phase 1: Foundation (Week 1-2)
-- [ ] Set up backend, processor, and frontend repository structure
-- [ ] Create sample PPTX documents with python-pptx (5 samples with realistic project data)
-- [ ] Implement python-pptx extraction module (text, tables, chart data, notes)
-- [ ] Implement slide classification logic (visual-heavy detection)
-- [ ] Add local Docker Compose workflow for backend + processor + frontend
+- [x] Set up backend, processor, and frontend repository structure
+- [x] Create sample PPTX documents with python-pptx (5 samples with realistic project data)
+- [x] Implement python-pptx extraction module (text, tables, chart data, notes)
+- [x] Implement slide classification logic (visual-heavy detection)
+- [x] Add local Docker Compose workflow for backend + processor + frontend
 
 ### Phase 2: Visual Pipeline (Week 2-3)
-- [ ] Build Docker image with LibreOffice + pdf2image
-- [ ] Implement slide-to-image rendering (selective, only flagged slides)
-- [ ] Implement GPT-4o vision analysis with structured prompts
-- [ ] Implement document structuring/merging pass
-- [ ] Define and validate Pydantic schema for structured output
+- [x] Build Docker image with LibreOffice + pdf2image
+- [x] Implement slide-to-image rendering (selective, only flagged slides)
+- [x] Implement GPT-4o vision analysis with structured prompts
+- [x] Implement document structuring/merging pass
+- [x] Define and validate Pydantic schema for structured output
 - [ ] Write integration tests with sample PPTX files
 
 ### Phase 3: Indexing & Search (Week 3-4)
-- [ ] Write Bicep modules for AI Search + Storage + OpenAI
-- [ ] Create AI Search index schema (all fields, vector config, semantic config)
-- [ ] Implement embedding generation (text-embedding-3-large)
-- [ ] Implement AI Search push indexing
-- [ ] Implement Azure Function with Blob trigger
-- [ ] Test end-to-end: upload PPTX → Function → AI Search
+- [x] Write Bicep modules for AI Search + Storage + OpenAI (AVM-based)
+- [x] Create AI Search index schema (slide-level, vector config, semantic config)
+- [x] Implement embedding generation (text-embedding-3-large)
+- [x] Implement AI Search push indexing (via backend `AiSearchClient`)
+- [x] Implement upload-time indexing in backend `/api/process/upload`
+- [ ] Test end-to-end: upload PPTX → process → AI Search index
 
 ### Phase 4: Agent & Query Layer (Week 4-5)
 - [ ] Set up AI Foundry hub + project via Bicep
@@ -514,16 +466,16 @@ These samples will include:
 - [ ] Test all query patterns (status, timeline, comparison, dependency, slide search)
 
 ### Phase 5: Frontend POC (Week 5-6)
-- [ ] Build React/Vite chat interface with Foundry Agent
-- [ ] Add PPTX file upload with progress tracking
-- [ ] Add project dashboard view (list indexed projects, status overview)
-- [ ] Build Docker image for frontend app
-- [ ] Write Container Apps Bicep module
+- [x] Build React/Vite interface with file upload and project search
+- [x] Add PPTX file upload with progress tracking
+- [x] Add project dashboard view (list indexed projects, search results)
+- [x] Build Docker image for frontend app (nginx-based)
+- [x] Write Container Apps Bicep module (AVM-based)
 
 ### Phase 6: Integration & Deployment (Week 6-7)
-- [ ] Complete all Bicep modules
-- [ ] Configure azure.yaml for azd
-- [ ] Test `azd up` end-to-end from scratch
+- [x] Complete all Bicep modules (AVM-based: storage, container apps, AI services)
+- [x] Configure azure.yaml for azd (3 Docker services with remote ACR builds)
+- [x] Test `azd up` end-to-end from scratch
 - [ ] Add post-provisioning hooks (index creation, agent setup)
 - [ ] Load testing with 50+ sample documents
 - [ ] Documentation and runbook
@@ -565,15 +517,16 @@ A Foundry Agent with tools can:
 2. Then use Code Interpreter to process dates, generate tables
 3. Then formulate a coherent answer citing sources
 
-### 11.4 Why Azure Functions over AI Search Indexer + Custom Skillset?
+### 11.4 Why Container Apps over AI Search Indexer + Custom Skillset?
 
 While AI Search supports custom skillsets (call Azure Functions during indexing), this architecture has limitations:
 - Custom skills have **30-second timeout per batch** — LLM vision analysis can take longer
 - No easy way to do the multi-stage pipeline (triage → render → vision → merge) within skillset constraints
-- Debugging skillset failures is harder than debugging standalone Functions
+- Debugging skillset failures is harder than debugging standalone services
 - We need persistent state (rendered images) between stages
+- The processor container requires LibreOffice installed (~500MB), which fits Container Apps better than Azure Functions
 
-A standalone Azure Function gives full control over the pipeline with retries, logging, and no timeout constraints.
+A dedicated processor Container App gives full control over the pipeline with shared storage, retries, logging, and no timeout constraints.
 
 ---
 
@@ -584,13 +537,13 @@ A standalone Azure Function gives full control over the pipeline with retries, l
 | Azure AI Search (Basic) | ~$75 | 15 GB storage, 3 replicas |
 | Azure OpenAI (GPT-4o) | ~$30-60 | Ingestion vision + chat queries. ~50K input tokens/mo for chat, ~500K for batch ingestion |
 | Azure OpenAI (Embeddings) | ~$2-5 | text-embedding-3-large, ~500 docs × 2K tokens |
-| Azure Functions (Consumption) | ~$5-10 | Pay-per-execution, ~500 invocations/mo |
+| Azure Container Apps (Processor) | ~$10-20 | Consumption plan, scales to zero when idle |
 | Azure Blob Storage | ~$1-2 | PPTX files + processed JSON + rendered images |
-| Azure Container Apps | ~$15-35 | Backend API + frontend app, consumption plan, ~low traffic for POC |
-| Container Registry (Basic) | ~$5 | Storing 3 container images |
+| Azure Container Apps (Backend + Frontend) | ~$15-35 | Consumption plan, ~low traffic for POC |
+| Container Registry (Basic) | ~$5 | Remote Docker builds for 3 services |
 | AI Foundry | ~$0 (preview/included) | Agent runtime costs are Azure OpenAI token costs |
 | App Insights | ~$5-10 | Depending on ingestion volume |
-| **Total** | **~$140-200/mo** | For POC. Production will scale with usage. |
+| **Total** | **~$145-210/mo** | For POC. Production will scale with usage. |
 
 ---
 
@@ -601,7 +554,7 @@ A standalone Azure Function gives full control over the pipeline with retries, l
 | LLM hallucination in extraction (incorrect dates, phantom milestones) | High — bad data in index | Confidence scoring + human review for low-confidence extractions. Compare programmatic data against LLM output for consistency. |
 | LibreOffice rendering fidelity | Medium — Gantt chart may look different from PowerPoint | Test with diverse PPTX templates. Consider fallback to commercial renderer (Aspose) if fidelity is critical. |
 | GPT-4o vision misinterpreting Gantt charts | High — wrong timeline data | Use programmatic chart data (python-pptx) as ground truth where available. Vision output validates/supplements, doesn't replace. |
-| Azure Function cold start with LibreOffice container | Medium — slow first invocation | Use Premium plan or pre-warmed instances for production. Acceptable for POC on Consumption plan. |
+| Container App cold start with LibreOffice | Medium — slow first invocation after scale-to-zero | Use minimum replica count or keep-alive for production. Acceptable for POC on Consumption plan. |
 | Token limits for large presentations (50+ slides) | Medium — can't fit all in one LLM call | Process per-slide, merge in batches. Final structuring call works on condensed per-slide summaries, not raw content. |
 | AI Search complex type limitations | Low — nested arrays have query limitations | Design index schema to balance normalization. Use flattened fields where cross-filtering is critical. |
 
@@ -609,7 +562,7 @@ A standalone Azure Function gives full control over the pipeline with retries, l
 
 ## 14. Success Criteria for POC
 
-1. **End-to-end pipeline works**: Upload a PPTX → Function processes it → structured JSON in AI Search within 5 minutes
+1. **End-to-end pipeline works**: Upload a PPTX → processor extracts and structures it → JSON in AI Search within 5 minutes
 2. **Gantt chart extraction accuracy**: Milestones, dates, and statuses extracted from sample Gantt charts with ≥80% accuracy
 3. **All query types work**: Demonstrate each of the 7 query patterns from Section 7.2 returning correct results
 4. **azd up works from scratch**: A fresh `azd up` provisions all resources and deploys the app successfully
