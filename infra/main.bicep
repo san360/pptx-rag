@@ -29,13 +29,13 @@ param enableAiModelDeployments bool = true
 param chatModelVersion string = '2024-07-18'
 
 @description('Capacity for the chat model deployment.')
-param chatModelCapacity int = 1
+param chatModelCapacity int = 400
 
 @description('Azure OpenAI model version used for the embedding deployment.')
 param embeddingModelVersion string = '1'
 
 @description('Capacity for the embedding model deployment.')
-param embeddingModelCapacity int = 1
+param embeddingModelCapacity int = 100
 
 var normalizedEnv = toLower(replace(environmentName, '_', '-'))
 var resourceToken = toLower(uniqueString(subscription().subscriptionId, resourceGroup().id, environmentName))
