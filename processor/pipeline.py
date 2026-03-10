@@ -2,9 +2,19 @@ import hashlib
 import json
 import logging
 import re
+import time
 from pathlib import Path
 
-from models import Milestone, ProcessedDeck, RiskItem, SlideSummary, VisualAsset
+from models import (
+    CallbackEmitter,
+    EventEmitter,
+    Milestone,
+    NullEmitter,
+    ProcessedDeck,
+    RiskItem,
+    SlideSummary,
+    VisualAsset,
+)
 from pptx_extractor import PptxExtractor
 from slide_renderer import SlideRenderer
 from llm_enricher import LLMEnricher
@@ -23,12 +33,35 @@ class ProcessingPipeline:
         self.processed_dir.mkdir(parents=True, exist_ok=True)
         self.assets_dir.mkdir(parents=True, exist_ok=True)
 
-    def process(self, pptx_path: Path) -> ProcessedDeck:
+    def process(self, pptx_path: Path, emitter: EventEmitter | None = None) -> ProcessedDeck:
+        emitter = emitter or NullEmitter()
+
+        # --- Stage 1: Triage ---
+        emitter.emit("stage_start", {"stage": "triage"})
+        triage_start = time.perf_counter()
+
         extracted = self.extractor.extract(str(pptx_path))
         slides = extracted["slides"]
+
+        for slide in slides:
+            path = "A" if slide["visual_heavy"] else ("B" if slide["needs_llm"] else "C")
+            emitter.emit("slide_classified", {
+                "slide_number": slide["slide_number"],
+                "title": slide["title"],
+                "visual_heavy": slide["visual_heavy"],
+                "needs_llm": slide["needs_llm"],
+                "reasons": slide.get("classification_reasons", []),
+                "path": path,
+                "extracted_text_preview": slide["all_text"][:200],
+            })
+
         render_slides = [slide["slide_number"] for slide in slides if slide["visual_heavy"]]
         llm_slides = set(slide["slide_number"] for slide in slides if slide["needs_llm"])
         local_only_slides = [slide["slide_number"] for slide in slides if not slide["needs_llm"]]
+
+        triage_duration = int((time.perf_counter() - triage_start) * 1000)
+        emitter.emit("stage_complete", {"stage": "triage", "duration_ms": triage_duration})
+
         logger.info(
             "Processing deck file_name=%s slide_count=%s render_count=%s llm_count=%s local_only_count=%s",
             pptx_path.name,
@@ -44,7 +77,28 @@ class ProcessingPipeline:
             sorted(llm_slides),
             render_slides,
         )
+
+        # --- Stage 2: Rendering ---
+        emitter.emit("stage_start", {"stage": "rendering"})
+        render_start = time.perf_counter()
+
         rendered_assets = self.renderer.render(pptx_path, render_slides, self.assets_dir)
+
+        for slide_num, asset_path_str in rendered_assets.items():
+            relative = str(Path(asset_path_str).relative_to(self.processed_dir.parent))
+            render_time = int((time.perf_counter() - render_start) * 1000)
+            emitter.emit("slide_rendered", {
+                "slide_number": slide_num,
+                "asset_path": relative,
+                "render_time_ms": render_time,
+            })
+
+        render_duration = int((time.perf_counter() - render_start) * 1000)
+        emitter.emit("stage_complete", {"stage": "rendering", "duration_ms": render_duration})
+
+        # --- Stage 3: LLM Analysis ---
+        emitter.emit("stage_start", {"stage": "llm_analysis"})
+        llm_start = time.perf_counter()
 
         slide_summaries: list[SlideSummary] = []
         milestones: list[Milestone] = []
@@ -75,16 +129,37 @@ class ProcessingPipeline:
                         relative_path=relative_path,
                     )
                 )
-                insight = self.llm_enricher.analyze_slide(
-                    asset_path,
-                    slide["slide_number"],
-                    slide["title"],
-                    slide["all_text"],
-                    slide["notes"],
-                    slide["charts"],
-                    slide["tables"],
-                )
+                is_vision = True
+                emitter.emit("slide_analysis_start", {
+                    "slide_number": slide["slide_number"],
+                    "model": self.llm_enricher.deployment,
+                    "is_vision": is_vision,
+                })
+                analysis_start = time.perf_counter()
+                try:
+                    insight = self.llm_enricher.analyze_slide(
+                        asset_path,
+                        slide["slide_number"],
+                        slide["title"],
+                        slide["all_text"],
+                        slide["notes"],
+                        slide["charts"],
+                        slide["tables"],
+                    )
+                except Exception as exc:
+                    emitter.emit("slide_analysis_error", {
+                        "slide_number": slide["slide_number"],
+                        "error": str(exc),
+                    })
+                    raise
             elif slide["slide_number"] in llm_slides:
+                is_vision = False
+                emitter.emit("slide_analysis_start", {
+                    "slide_number": slide["slide_number"],
+                    "model": self.llm_enricher.deployment,
+                    "is_vision": is_vision,
+                })
+                analysis_start = time.perf_counter()
                 logger.info(
                     "Text-only LLM analysis for slide slide_number=%s title=%r text_chars=%s tables=%s charts=%s",
                     slide["slide_number"],
@@ -93,14 +168,21 @@ class ProcessingPipeline:
                     len(slide["tables"]),
                     len(slide["charts"]),
                 )
-                insight = self.llm_enricher.analyze_slide_text_only(
-                    slide["slide_number"],
-                    slide["title"],
-                    slide["all_text"],
-                    slide["notes"],
-                    slide["charts"],
-                    slide["tables"],
-                )
+                try:
+                    insight = self.llm_enricher.analyze_slide_text_only(
+                        slide["slide_number"],
+                        slide["title"],
+                        slide["all_text"],
+                        slide["notes"],
+                        slide["charts"],
+                        slide["tables"],
+                    )
+                except Exception as exc:
+                    emitter.emit("slide_analysis_error", {
+                        "slide_number": slide["slide_number"],
+                        "error": str(exc),
+                    })
+                    raise
             else:
                 logger.info(
                     "Local text extraction for slide slide_number=%s title=%r method=local_text text_chars=%s tables=%s charts=%s",
@@ -113,6 +195,15 @@ class ProcessingPipeline:
 
             if insight is not None:
                 visual_analysis = insight.summary
+                analysis_latency = int((time.perf_counter() - analysis_start) * 1000)
+                emitter.emit("slide_analysis_complete", {
+                    "slide_number": slide["slide_number"],
+                    "summary": insight.summary[:300],
+                    "technologies": [t for t in insight.technologies if t],
+                    "milestones_count": len(insight.milestones),
+                    "risks_count": len(insight.risks),
+                    "latency_ms": analysis_latency,
+                })
                 milestones.extend(insight.milestones)
                 risks.extend(insight.risks)
                 technologies.update(technology.lower() for technology in insight.technologies if technology)
@@ -131,6 +222,13 @@ class ProcessingPipeline:
                 )
             )
 
+        llm_duration = int((time.perf_counter() - llm_start) * 1000)
+        emitter.emit("stage_complete", {"stage": "llm_analysis", "duration_ms": llm_duration})
+
+        # --- Stage 4: Merge & Save ---
+        emitter.emit("stage_start", {"stage": "merge"})
+        merge_start = time.perf_counter()
+
         project_name = slides[0]["title"] if slides else pptx_path.stem
         project_summary = self._build_project_summary(slide_summaries)
         full_text = "\n\n".join(part for part in full_text_parts if part)
@@ -143,6 +241,14 @@ class ProcessingPipeline:
             full_text=full_text,
         )
         technologies.update(tech.lower() for tech in deck_metadata.technologies if tech)
+
+        emitter.emit("deck_metadata_complete", {
+            "project_name": project_name,
+            "project_status": deck_metadata.project_status,
+            "technologies_count": len(technologies),
+            "milestones_count": len(milestones),
+            "risks_count": len(risks),
+        })
 
         deck = ProcessedDeck(
             id=deck_id,
@@ -161,6 +267,21 @@ class ProcessingPipeline:
 
         target = self.processed_dir / f"{deck.id}.json"
         target.write_text(json.dumps(deck.model_dump(mode="json"), indent=2))
+
+        merge_duration = int((time.perf_counter() - merge_start) * 1000)
+        emitter.emit("stage_complete", {"stage": "merge", "duration_ms": merge_duration})
+
+        total_duration = int((time.perf_counter() - triage_start) * 1000)
+        emitter.emit("deck_complete", {
+            "deck_id": deck.id,
+            "file_name": pptx_path.name,
+            "total_duration_ms": total_duration,
+            "slides_processed": len(slides),
+        })
+
+        # Write .events.jsonl alongside the deck JSON
+        self._write_event_log(deck.id, emitter)
+
         logger.info(
             "Finished deck processing file_name=%s deck_id=%s milestone_count=%s risk_count=%s",
             pptx_path.name,
@@ -169,6 +290,15 @@ class ProcessingPipeline:
             len(deck.risks),
         )
         return deck
+
+    def _write_event_log(self, deck_id: str, emitter: EventEmitter) -> None:
+        events = getattr(emitter, "events", None)
+        if not events:
+            return
+        log_path = self.processed_dir / f"{deck_id}.events.jsonl"
+        with open(log_path, "w", encoding="utf-8") as f:
+            for evt in events:
+                f.write(evt.model_dump_json() + "\n")
 
     def _build_slide_summary(self, slide: dict, visual_analysis: str | None = None) -> str:
         parts = [slide["title"]]
