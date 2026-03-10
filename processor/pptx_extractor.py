@@ -8,40 +8,18 @@ from pptx.enum.shapes import MSO_SHAPE_TYPE
 logger = logging.getLogger(__name__)
 
 
-TECH_KEYWORDS = {
-    "azure",
-    "kubernetes",
-    "terraform",
-    "postgresql",
-    "cosmos db",
-    "react",
-    "python",
-    "fastapi",
-    "redis",
-    "event hub",
-    "service bus",
-    "spark",
-    "databricks",
-    "power bi",
-    "openai",
-}
-
-
 class PptxExtractor:
     def extract(self, file_path: str) -> dict[str, Any]:
         presentation = Presentation(file_path)
         slides: list[dict[str, Any]] = []
-        technologies: set[str] = set()
 
         for slide_number, slide in enumerate(presentation.slides, start=1):
             slide_payload = self._extract_slide(slide, slide_number)
             slides.append(slide_payload)
-            technologies.update(self._extract_technologies(slide_payload["all_text"]))
 
         return {
             "slides": slides,
             "slide_count": len(slides),
-            "technologies": sorted(technologies),
         }
 
     def _extract_slide(self, slide, slide_number: int) -> dict[str, Any]:
@@ -159,7 +137,3 @@ class PptxExtractor:
             )
         except Exception:
             return ""
-
-    def _extract_technologies(self, text: str) -> set[str]:
-        lowered = text.lower()
-        return {keyword for keyword in TECH_KEYWORDS if keyword in lowered}

@@ -8,13 +8,15 @@ from azure.identity import DefaultAzureCredential, get_bearer_token_provider
 from openai import OpenAI
 from pydantic import BaseModel, Field
 
-from models import Milestone, RiskItem
+from models import Milestone, ProjectStatus, RiskItem
 
 
 logger = logging.getLogger(__name__)
 PROMPTS_DIR = Path(__file__).resolve().parent / "prompts"
 SYSTEM_PROMPT_PATH = PROMPTS_DIR / "slide_analysis_system.md"
 USER_PROMPT_PATH = PROMPTS_DIR / "slide_analysis_user.md"
+DECK_METADATA_SYSTEM_PROMPT_PATH = PROMPTS_DIR / "deck_metadata_extraction_system.md"
+DECK_METADATA_USER_PROMPT_PATH = PROMPTS_DIR / "deck_metadata_extraction_user.md"
 
 
 class VisualInsight(BaseModel):
@@ -24,11 +26,16 @@ class VisualInsight(BaseModel):
     risks: list[RiskItem] = Field(default_factory=list)
 
 
-class VisualLLMConfigurationError(ValueError):
+class DeckMetadata(BaseModel):
+    technologies: list[str] = Field(default_factory=list)
+    project_status: ProjectStatus = "unknown"
+
+
+class LLMConfigurationError(ValueError):
     pass
 
 
-class VisualLLMEnricher:
+class LLMEnricher:
     def __init__(
         self,
         endpoint: str,
@@ -40,8 +47,10 @@ class VisualLLMEnricher:
         self.api_key = api_key
         self._client: OpenAI | None = None
         self._token_provider = None
-        self._system_prompt = self._load_prompt(SYSTEM_PROMPT_PATH)
-        self._user_prompt_template = self._load_prompt(USER_PROMPT_PATH)
+        self._slide_system_prompt = self._load_prompt(SYSTEM_PROMPT_PATH)
+        self._slide_user_prompt_template = self._load_prompt(USER_PROMPT_PATH)
+        self._deck_metadata_system_prompt = self._load_prompt(DECK_METADATA_SYSTEM_PROMPT_PATH)
+        self._deck_metadata_user_prompt_template = self._load_prompt(DECK_METADATA_USER_PROMPT_PATH)
         self._validate_configuration()
 
     def _validate_configuration(self) -> None:
@@ -51,13 +60,13 @@ class VisualLLMEnricher:
         if not self.deployment:
             missing.append("AZURE_OPENAI_CHAT_DEPLOYMENT")
         if missing:
-            raise VisualLLMConfigurationError(
-                "Visual-heavy slide processing requires an Azure OpenAI vision-capable deployment. "
+            raise LLMConfigurationError(
+                "Slide processing requires an Azure OpenAI deployment. "
                 f"Missing required settings: {', '.join(missing)}"
             )
 
         if "/api/projects/" in self.endpoint:
-            raise VisualLLMConfigurationError(
+            raise LLMConfigurationError(
                 "AZURE_AI_FOUNDRY_RESOURCE_ENDPOINT must be an Azure OpenAI inference endpoint, not an AI Foundry project URL. "
                 "Use a base URL such as https://<resource-name>.openai.azure.com"
             )
@@ -104,7 +113,7 @@ class VisualLLMEnricher:
                 messages=[
                     {
                         "role": "system",
-                        "content": self._system_prompt,
+                        "content": self._slide_system_prompt,
                     },
                     {
                         "role": "user",
@@ -184,10 +193,72 @@ class VisualLLMEnricher:
         charts: list[dict],
         tables: list[list[list[str]]],
     ) -> str:
-        return self._user_prompt_template.format(
+        return self._slide_user_prompt_template.format(
             slide_title=slide_title,
             extracted_text=extracted_text[:4000] or "None",
             notes=notes[:2000] or "None",
             charts_json=json.dumps(charts[:2]),
             tables_json=json.dumps(tables[:2]),
         )
+
+    def extract_deck_metadata(
+        self,
+        project_summary: str,
+        slide_titles: list[str],
+        full_text: str,
+        max_text_chars: int = 6000,
+    ) -> DeckMetadata:
+        client = self._get_client()
+
+        titles_block = "\n".join(f"- {title}" for title in slide_titles) or "None"
+        truncated_text = full_text[:max_text_chars] or "None"
+
+        prompt = self._deck_metadata_user_prompt_template.format(
+            project_summary=project_summary or "None",
+            slide_titles=titles_block,
+            deck_text=truncated_text,
+        )
+
+        start_time = time.perf_counter()
+        logger.info(
+            "Starting deck-level metadata extraction deployment=%s prompt_chars=%s",
+            self.deployment,
+            len(prompt),
+        )
+
+        try:
+            response = client.chat.completions.create(
+                model=self.deployment,
+                response_format={"type": "json_object"},
+                max_completion_tokens=300,
+                messages=[
+                    {"role": "system", "content": self._deck_metadata_system_prompt},
+                    {"role": "user", "content": prompt},
+                ],
+            )
+        except Exception:
+            logger.exception(
+                "Deck-level metadata extraction failed deployment=%s",
+                self.deployment,
+            )
+            return DeckMetadata()
+
+        elapsed_ms = int((time.perf_counter() - start_time) * 1000)
+        usage = getattr(response, "usage", None)
+        logger.info(
+            "Completed deck-level metadata extraction deployment=%s latency_ms=%s prompt_tokens=%s completion_tokens=%s",
+            self.deployment,
+            elapsed_ms,
+            getattr(usage, "prompt_tokens", "n/a"),
+            getattr(usage, "completion_tokens", "n/a"),
+        )
+
+        content = response.choices[0].message.content or ""
+        try:
+            return DeckMetadata.model_validate(json.loads(content))
+        except Exception:
+            logger.exception(
+                "Failed to parse deck metadata extraction response content=%r",
+                content[:500],
+            )
+            return DeckMetadata()

@@ -4,32 +4,22 @@ import logging
 import re
 from pathlib import Path
 
-from models import Milestone, ProcessedDeck, ProjectStatus, RiskItem, SlideSummary, VisualAsset
+from models import Milestone, ProcessedDeck, RiskItem, SlideSummary, VisualAsset
 from pptx_extractor import PptxExtractor
 from slide_renderer import SlideRenderer
-from visual_llm import VisualLLMEnricher
+from llm_enricher import LLMEnricher
 
 
 logger = logging.getLogger(__name__)
 
 
-STATUS_PATTERNS: list[tuple[str, ProjectStatus]] = [
-    ("at risk", "at-risk"),
-    ("critical", "at-risk"),
-    ("watch", "watch"),
-    ("amber", "watch"),
-    ("on track", "on-track"),
-    ("green", "on-track"),
-]
-
-
 class ProcessingPipeline:
-    def __init__(self, processed_dir: Path, assets_dir: Path, visual_enricher: VisualLLMEnricher):
+    def __init__(self, processed_dir: Path, assets_dir: Path, llm_enricher: LLMEnricher):
         self.processed_dir = processed_dir
         self.assets_dir = assets_dir
         self.extractor = PptxExtractor()
         self.renderer = SlideRenderer()
-        self.visual_enricher = visual_enricher
+        self.llm_enricher = llm_enricher
         self.processed_dir.mkdir(parents=True, exist_ok=True)
         self.assets_dir.mkdir(parents=True, exist_ok=True)
 
@@ -58,8 +48,7 @@ class ProcessingPipeline:
         risks: list[RiskItem] = []
         full_text_parts: list[str] = []
         current_phase = None
-        status = self._detect_status("\n".join(slide["all_text"] for slide in slides))
-        technologies = set(extracted["technologies"])
+        technologies: set[str] = set()
 
         for slide in slides:
             full_text_parts.append(slide["all_text"])
@@ -90,7 +79,7 @@ class ProcessingPipeline:
                         relative_path=relative_path,
                     )
                 )
-                insight = self.visual_enricher.analyze_slide(
+                insight = self.llm_enricher.analyze_slide(
                     asset_path,
                     slide["slide_number"],
                     slide["title"],
@@ -119,21 +108,30 @@ class ProcessingPipeline:
 
         project_name = slides[0]["title"] if slides else pptx_path.stem
         project_summary = self._build_project_summary(slide_summaries)
+        full_text = "\n\n".join(part for part in full_text_parts if part)
         deck_id = hashlib.sha1(str(pptx_path).encode("utf-8")).hexdigest()[:12]
+
+        slide_titles = [slide["title"] for slide in slides]
+        deck_metadata = self.llm_enricher.extract_deck_metadata(
+            project_summary=project_summary,
+            slide_titles=slide_titles,
+            full_text=full_text,
+        )
+        technologies.update(tech.lower() for tech in deck_metadata.technologies if tech)
 
         deck = ProcessedDeck(
             id=deck_id,
             file_name=pptx_path.name,
             source_path=str(pptx_path),
             project_name=project_name,
-            project_status=status,
+            project_status=deck_metadata.project_status,
             current_phase=current_phase,
             project_summary=project_summary,
             technologies=sorted(technologies),
             milestones=self._dedupe_models(milestones),
             risks=self._dedupe_models(risks),
             slide_summaries=slide_summaries,
-            full_text="\n\n".join(part for part in full_text_parts if part),
+            full_text=full_text,
         )
 
         target = self.processed_dir / f"{deck.id}.json"
@@ -230,19 +228,6 @@ class ProcessingPipeline:
                     if value:
                         return value
         return None
-
-    def _detect_status(self, text: str) -> ProjectStatus:
-        lowered = text.lower()
-        summary_match = re.search(r"overall status:\s*([^\n\.]+)", lowered)
-        if summary_match:
-            declared_status = summary_match.group(1)
-            for token, status in STATUS_PATTERNS:
-                if token in declared_status:
-                    return status
-        for token, status in STATUS_PATTERNS:
-            if token in lowered:
-                return status
-        return "unknown"
 
     def _dedupe_models(self, items: list):
         seen: set[str] = set()

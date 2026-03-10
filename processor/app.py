@@ -6,7 +6,7 @@ from fastapi import FastAPI, HTTPException
 from config import settings
 from models import ProcessedDeck, ProcessorRequest
 from pipeline import ProcessingPipeline
-from visual_llm import VisualLLMConfigurationError, VisualLLMEnricher
+from llm_enricher import LLMConfigurationError, LLMEnricher
 
 
 logging.basicConfig(
@@ -23,13 +23,13 @@ try:
     pipeline = ProcessingPipeline(
         settings.processed_dir,
         settings.assets_dir,
-        VisualLLMEnricher(
+        LLMEnricher(
             endpoint=settings.azure_ai_foundry_resource_endpoint,
             deployment=settings.azure_openai_chat_deployment,
             api_key=settings.azure_openai_api_key,
         ),
     )
-except VisualLLMConfigurationError as error:
+except LLMConfigurationError as error:
     raise RuntimeError(str(error)) from error
 
 app = FastAPI(title="PPTX RAG Processor", version="0.1.0")
