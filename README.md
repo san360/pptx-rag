@@ -2,17 +2,17 @@
 
 This repository now starts from a local-first architecture that matches the split used in `sharepoint-rag-helper`: a Python backend API, a separate frontend, and an isolated document processor container.
 
-See [docs/PROCESSING_AND_SEARCH_FLOW.md](/home/san360/dev/pptx-rag/docs/PROCESSING_AND_SEARCH_FLOW.md) for Mermaid diagrams of the processing flow, the LLM request path, and the manual Azure AI Search POC flow.
+See [docs/PROCESSING_AND_SEARCH_FLOW.md](docs/PROCESSING_AND_SEARCH_FLOW.md) for Mermaid diagrams of the processing flow, the LLM request path, and the manual Azure AI Search POC flow.
 
 ## Services
 
 - `backend/`: FastAPI API for uploads, orchestration, project listing, and search.
-- `processor/`: FastAPI worker that parses PPTX files, renders visual-heavy slides in-container, sends those rendered slides to a configured LLM, and writes structured JSON output.
-- `frontend/`: Vite + React UI for file upload, project search, and structured result inspection.
+- `processor/`: FastAPI worker that parses PPTX files, renders visual-heavy slides in-container, sends those rendered slides to a configured LLM for vision analysis (and structurally complex slides for text-only analysis), extracts deck-level metadata, and writes structured JSON output.
+- `frontend/`: Vite + React UI for file upload, project search, LLM-synthesized answers, and structured result inspection.
 - `infra/`: Bicep and `azd` deployment files for Azure Container Apps, Azure Storage, and Azure AI Foundry-ready infrastructure.
 - `data/samples/`: generated PPTX decks used for local testing.
 
-The `/api/projects/search` endpoint now uses Azure AI Search when the backend is configured with Azure Search and embedding settings. If those settings are missing, it falls back to local JSON search over `data/processed`. The index creation path remains a manual POC flow under `scripts/`.
+The `/api/projects/search` endpoint now uses Azure AI Search when the backend is configured with Azure Search and embedding settings. If those settings are missing, it falls back to local JSON search over `data/processed`. When Azure AI Search is configured, newly uploaded decks are automatically indexed at upload time. The index schema can also be created and populated manually via the scripts under `scripts/`.
 
 ## Local Development
 
@@ -46,7 +46,7 @@ curl http://localhost:8001/health
 
 The processor now requires a configured Azure OpenAI inference endpoint and API key for app startup. Visual-heavy slides are always sent to that vision-capable deployment, and processing fails if the endpoint, API key, or model call is invalid. The client uses the Azure OpenAI `openai/v1` base URL pattern and does not send an `api-version` query parameter.
 
-The prompt source now lives in [processor/prompts/slide_analysis_system.md](/home/san360/dev/pptx-rag/processor/prompts/slide_analysis_system.md) and [processor/prompts/slide_analysis_user.md](/home/san360/dev/pptx-rag/processor/prompts/slide_analysis_user.md). Processor logs now emit one entry when an LLM call starts and one when it completes, including slide number, deployment, latency, and token usage when the SDK returns it.
+The prompt source now lives in [processor/prompts/slide_analysis_system.md](processor/prompts/slide_analysis_system.md) and [processor/prompts/slide_analysis_user.md](processor/prompts/slide_analysis_user.md) for per-slide analysis, and [processor/prompts/deck_metadata_extraction_system.md](processor/prompts/deck_metadata_extraction_system.md) and [processor/prompts/deck_metadata_extraction_user.md](processor/prompts/deck_metadata_extraction_user.md) for deck-level metadata extraction. Processor logs now emit one entry when an LLM call starts and one when it completes, including slide number, deployment, latency, and token usage when the SDK returns it.
 
 The frontend now proxies `/api` and `/files` through nginx at runtime, so local container startup no longer depends on a build-time API URL.
 
@@ -60,11 +60,19 @@ After installing the processor dependencies locally or inside a container, run:
 /usr/bin/python3 scripts/generate_sample_pptx.py
 ```
 
-The script creates five different project decks with tables, charts, timelines, diagrams, and status visuals under `data/samples/`.
+The script creates five different IT project decks with tables, charts, timelines, diagrams, and status visuals under `data/samples/`.
+
+For diverse non-IT domain samples (healthcare, construction, logistics, energy, education), run:
+
+```bash
+/usr/bin/python3 scripts/generate_roadmap_samples.py
+```
+
+This creates five additional sample decks with distinct visual styles (S-curve, boulevard pins, arrow timeline, zigzag, vertical highway) under `data/samples/`.
 
 ## Compose Detection
 
-Use [scripts/dev-up.sh](/home/san360/dev/pptx-rag/scripts/dev-up.sh) for local startup. It tries `docker compose` first, falls back to `docker-compose`, and emits an actionable error if neither is available.
+Use [scripts/dev-up.sh](scripts/dev-up.sh) for local startup. It tries `docker compose` first, falls back to `docker-compose`, and emits an actionable error if neither is available.
 
 ## Azure Deployment
 
@@ -76,7 +84,7 @@ Provisioned resources:
 - Azure Container Apps environment with Log Analytics and Application Insights.
 - Three Container Apps for `backend`, `processor`, and `frontend`.
 - Azure Storage account with an Azure Files share mounted at `/workspace/data` for backend and processor persistence.
-- An Azure AI Services account deployed through Azure Verified Modules with Azure AI Foundry project management enabled.
+- An Azure AI Services account deployed through Azure Verified Modules (AI Foundry project management toggleable via `enableFoundryProjectManagement` parameter).
 - Azure OpenAI chat model deployment so the processor can analyze rendered visual-heavy slides.
 - Azure AI Search service for manual POC indexing and retrieval.
 
@@ -92,7 +100,7 @@ Notes:
 - `infra/main.bicep` provisions shared infrastructure and now uses Azure Verified Modules for the storage account, Container Apps environment, and Azure AI Services account.
 - `infra/backend.bicep`, `infra/processor.bicep`, and `infra/frontend.bicep` now use the Azure Verified Module for Container Apps.
 - The frontend proxies requests to `https://backend.<container-apps-default-domain>` inside the Container Apps environment.
-- AI Foundry model deployments are controlled by `enableAiModelDeployments` in [infra/main.bicep](/home/san360/dev/pptx-rag/infra/main.bicep). The app now depends on a vision-capable deployment being available.
+- AI Foundry model deployments are controlled by `enableAiModelDeployments` in [infra/main.bicep](infra/main.bicep), and Foundry project management by `enableFoundryProjectManagement`. The processor requires a vision-capable deployment being available.
 - Azure Verified Module versions pinned in the repo are `avm/res/storage/storage-account:0.32.0`, `avm/res/app/managed-environment:0.13.0`, `avm/res/app/container-app:0.20.0`, and `avm/res/cognitive-services/account:0.14.1`.
 
 Post-deployment test checks:
@@ -168,4 +176,4 @@ Notes:
 - Semantic search is configured on `title`, `content`, `project_summary`, `notes`, and `visual_analysis`.
 - Vector search uses embeddings generated from each slide document's `content` field.
 - Hybrid search combines both and is the best default for this dataset.
-- The frontend search experience uses the backend `/api/projects/search` route and will show Azure AI Search hits, captions, citations, and raw JSON when Azure Search is configured.
+- The frontend search experience uses the backend `/api/projects/search` route and will show Azure AI Search hits, LLM-synthesized answers, captions, citations, and raw JSON when Azure Search is configured.

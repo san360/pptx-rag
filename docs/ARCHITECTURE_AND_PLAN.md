@@ -75,18 +75,18 @@ flowchart TD
         B1["Upload PPTX files"]
         B2["Dispatch processing jobs"]
         B3["Serve structured project data"]
-        B4["Search via Azure AI Search or local fallback"]
+        B4["Search via Azure AI Search (hybrid + answer gen)\nor local JSON fallback"]
     end
 
     subgraph Processor["Processor Service — FastAPI Worker Container"]
-        S1["Stage 1: Programmatic Triage\n(python-pptx)\n• Extract text, tables, chart data\n• Detect visual-heavy slides\n• Extract speaker notes & properties"]
-        S2["Stage 2: Visual Extraction\n(LibreOffice → pdf2image)\n• Render flagged slides to PNG"]
-        S3["Stage 3: LLM Vision Analysis\n(Azure OpenAI GPT-4o)\n• Send slide images + text context\n• Extract milestones, dates, dependencies"]
-        S4["Stage 4: Document Structuring\n• Merge programmatic + vision data\n• Produce structured JSON per deck"]
+        S1["Stage 1: Programmatic Triage\n(python-pptx)\n• Extract text, tables, chart data\n• Classify slides: visual_heavy + needs_llm\n• Extract speaker notes & properties"]
+        S2["Stage 2: Visual Extraction\n(LibreOffice → pdf2image)\n• Render visual-heavy slides to PNG"]
+        S3["Stage 3: LLM Analysis\n(Azure OpenAI gpt-4o-mini)\n• Vision analysis for visual-heavy slides\n• Text-only analysis for complex non-visual slides\n• Extract milestones, technologies, risks"]
+        S4["Stage 4: Deck Metadata + Result Merging\n• LLM deck-level metadata extraction\n• Merge programmatic + vision + text-only data\n• Deduplicate and produce structured JSON"]
     end
 
     subgraph Index["Azure AI Search"]
-        IDX["Structured Slide Index\n(manual POC via scripts)"]
+        IDX["Slide-Level Index (pptx-slides)\n(auto-indexed at upload, or manual via scripts)"]
     end
 
     subgraph Frontend["React + Vite Frontend — Container App"]
@@ -113,12 +113,13 @@ flowchart TD
 | Resource | Purpose | SKU/Tier |
 |---|---|---|
 | **Azure Storage Account** | Azure Files share mounted at `/workspace/data` for uploads and processed JSON | Standard LRS |
-| **Azure OpenAI Service** | GPT-4o for vision + structuring, text-embedding-3-large for vectors | Standard S0 (via Azure AI Services account) |
-| **Azure AI Search** | Structured slide-level index with hybrid search | Basic |
+| **Azure OpenAI Service** | gpt-4o-mini for vision + structuring, text-embedding-3-small for vectors | Standard S0 (via Azure AI Services account) |
+| **Azure AI Search** | Slide-level index with hybrid search (keyword + vector + semantic) | Basic |
 | **Azure Container Apps** | Backend API + Processor worker + React frontend (3 apps) | Consumption |
 | **Azure Container Registry** | Remote Docker builds for all 3 services | Basic |
-| **Azure AI Foundry** | AI Services account with project management enabled | Standard |
-| **Azure Monitor / App Insights** | Observability via Log Analytics workspace | Pay-as-you-go |
+| **Azure AI Foundry** | AI Services account (project management toggleable via parameter) | Standard |
+| **Log Analytics Workspace** | Central logging for all services | PerGB2018, 30-day retention |
+| **Application Insights** | APM & telemetry | Standard |
 
 ---
 
@@ -137,12 +138,18 @@ For each PPTX file, extract all programmatically-accessible data:
 - **Shape metadata**: Position, size, type — helps understand slide layout/importance
 
 **Slide classification logic:**
-A slide is flagged as "visual-heavy" (requiring LLM vision) when:
+A slide is flagged as `visual_heavy` (requiring LLM vision with image) when:
 1. Has images/pictures that may be Gantt charts, timelines, or architecture diagrams
 2. Has SmartArt or grouped shapes that form visual structures
 3. Has chart objects where data extraction alone loses the visual narrative
 4. Has low text-to-shape ratio (many shapes but little extractable text)
-5. Has shapes positioned in a timeline-like horizontal arrangement
+5. Has connector shapes (≥2) or auto-shapes (≥3) suggesting diagrams
+6. Has tables (structured data that benefits from LLM interpretation)
+
+A slide is flagged as `needs_llm` (requiring LLM text-only analysis) when:
+- It is not pure text-only — i.e., it has tables, charts, images, connectors, auto-shapes, or grouped shapes
+- Visual-heavy slides also have `needs_llm=True`
+- Simple text-only slides (only text frames, no shapes/tables/images) skip LLM entirely
 
 ### 5.2 Stage 2: Selective Slide Rendering
 
@@ -153,15 +160,30 @@ Only flagged slides are rendered to images:
 
 **Docker consideration**: The processor container needs LibreOffice installed (~500MB). The Dockerfile includes `libreoffice-writer libreoffice-impress poppler-utils` pre-installed.
 
-### 5.3 Stage 3: LLM Vision Analysis
+### 5.3 Stage 3: LLM Analysis
 
-For each flagged slide image, send to GPT-4o/GPT-5 with:
-- The slide image
+For each slide that requires LLM analysis, the `LLMEnricher` follows one of two paths:
+
+**Path A: Vision Analysis (visual-heavy slides)**
+
+For each flagged visual-heavy slide image, send to gpt-4o-mini with:
+- The rendered slide image (base64-encoded PNG)
 - The programmatically extracted text from that slide (as context)
-- A structured prompt requesting specific roadmap/project elements
+- Charts and tables as JSON context
+- A structured prompt from `processor/prompts/slide_analysis_system.md` and `slide_analysis_user.md`
 
-**Extraction prompt strategy:**
-The prompt should request extraction of:
+**Path B: Text-Only Analysis (structurally complex slides without images)**
+
+For slides that are not visual-heavy but have tables, charts, or complex shapes (`needs_llm=True`):
+- Same LLM call but without the image
+- LLM processes only text context + structured data (charts, tables as JSON)
+
+**Path C: No LLM (simple text-only slides)**
+- Slides that are text-only (no images, charts, connectors, auto-shapes, groups, or tables)
+- No LLM call; programmatic extraction is sufficient
+
+**Extraction prompt strategy (`slide_analysis_user.md`):**
+The prompt requests extraction of:
 1. **Visual type identification**: "Is this a Gantt chart, timeline, architecture diagram, org chart, or other?"
 2. **Milestone extraction**: Name, start date, end date, status (complete/in-progress/planned), owner
 3. **Dependency identification**: Which items depend on which
@@ -171,69 +193,104 @@ The prompt should request extraction of:
 
 The LLM should respond in a structured JSON format that maps to the AI Search schema.
 
-### 5.4 Stage 4: Document Structuring
+### 5.4 Stage 4: Deck-Level Metadata Extraction & Result Merging
 
-A final LLM pass merges all per-slide data into a single structured JSON document:
+A final LLM pass extracts deck-level metadata using prompts from `processor/prompts/deck_metadata_extraction_system.md` and `deck_metadata_extraction_user.md`:
 
-**Input**: All per-slide extractions (programmatic + vision) for the entire deck
-**Output**: One structured JSON document conforming to the AI Search index schema
+**Input**: Project summary (concatenation of first 3 slide summaries), slide titles, and full deck text (truncated to 6000 chars)
+**Output**: A `DeckMetadata` JSON object containing:
+- `technologies`: Canonical technology names explicitly mentioned in the deck
+- `project_status`: One of `"on-track"`, `"watch"`, `"at-risk"`, `"unknown"`
 
-This pass performs:
-- **Deduplication**: Milestone mentioned on title slide and Gantt slide → one entry
-- **Cross-slide context**: Phase described on slide 3 links to timeline on slide 7
-- **Inference**: If a Gantt shows "Phase 2: Q3 2026" and text says "Phase 2: Payment Integration", merge them
-- **Summary generation**: A concise narrative summarizing the project and its roadmap
-- **Confidence scoring**: Flag items where extraction confidence is low
+This separate pass ensures deck-level fields are derived from the whole deck's context rather than individual slides.
 
-### 5.5 Stage 5: Indexing
+**Result merging then assembles the final `ProcessedDeck` JSON:**
+- **id**: SHA1 hash of PPTX path (first 12 chars)
+- **file_name**: Original filename
+- **source_path**: Full path to uploaded PPTX
+- **project_name**: First slide's title (or PPTX stem)
+- **project_status**: From deck-level metadata extraction
+- **current_phase**: Regex match for `"phase [0-9a-z]+"` patterns in text
+- **project_summary**: Concatenation of first 3 slide summaries
+- **technologies**: Union of per-slide LLM techs + deck metadata techs (deduplicated, sorted)
+- **milestones**: Deduplicated milestones from all sources (table extraction + LLM analysis)
+- **risks**: Deduplicated risks from all sources
+- **slide_summaries**: List of `SlideSummary` per slide
+- **full_text**: All slide text concatenated
 
-Push the structured JSON into Azure AI Search with:
-- **Vector field**: Embedding of the project summary for semantic search
-- **Filterable fields**: Project name, status, dates, owners
-- **Searchable fields**: Full text, milestone descriptions, notes
-- **Facetable fields**: Status, project phase, owner/team
+Deduplication uses JSON serialization to compare models (removes exact duplicates). The result is written to `data/processed/{deck_id}.json`.
+
+### 5.5 Indexing
+
+When Azure AI Search is configured on the backend, newly uploaded decks are automatically indexed at upload time via `AiSearchClient.index_deck()`. The backend builds one search document per slide and generates vector embeddings using text-embedding-3-small.
+
+For the manual POC path, indexing is done via scripts:
+- `scripts/create_ai_search_index.py` — creates the index schema
+- `scripts/index_processed_decks.py` — batch-uploads all processed JSON to AI Search
+
+Both paths push slide-level documents with:
+- **Vector field**: Embedding of the slide content for semantic search
+- **Filterable fields**: Project name, status, deck_id, slide_number
+- **Searchable fields**: Title, content, project summary, notes, visual analysis
+- **Facetable fields**: Project status, technologies
+- **Citation field**: `file_name#slide-N` for source attribution
 
 ---
 
 ## 6. AI Search Index Schema
 
-The index stores one document per PPTX file:
+The index stores one document per slide (not per deck):
 
 ```mermaid
 classDiagram
     class SlideDocument {
         <<Index: pptx-slides>>
         +String id [Key]
-        +String file_name [Filterable, Sortable]
         +String deck_id [Filterable]
+        +String file_name [Searchable, Filterable, Sortable]
+        +String source_path [Searchable, Filterable]
+        +String project_name [Searchable, Filterable, Sortable]
+        +String project_status [Filterable, Facetable, Sortable]
+        +String current_phase [Searchable, Filterable]
+        +String project_summary [Searchable]
+        +Collection~String~ technologies [Searchable, Filterable, Facetable]
+        +Collection~String~ milestone_names [Searchable]
+        +Collection~String~ risk_descriptions [Searchable]
         +Int32 slide_number [Filterable, Sortable]
         +String title [Searchable]
         +String content [Searchable]
-        +String project_summary [Searchable]
         +String notes [Searchable]
         +String visual_analysis [Searchable]
-        +Collection~Single~ content_vector [Vector 1536d]
+        +String rendered_asset_path [Searchable, Filterable]
+        +String citation [Searchable, Filterable, Sortable]
+        +Collection~Single~ content_vector [Vector 1536d, HNSW]
     }
 
     class ProcessedDeckJSON {
         <<Local JSON: data/processed>>
         +String id
         +String file_name
+        +String source_path
         +String project_name
+        +String project_status
+        +String current_phase
         +String project_summary
-        +List~SlideData~ slides
+        +List~String~ technologies
         +List~Milestone~ milestones
         +List~RiskItem~ risks
-        +List~String~ technologies
+        +List~SlideSummary~ slide_summaries
+        +String full_text
     }
 
-    class SlideData {
+    class SlideSummary {
         +Int slide_number
         +String title
-        +String content
+        +String summary
+        +String visual_analysis
         +String notes
         +Bool visual_heavy
-        +VisualInsight visual_insight
+        +Bool needs_llm
+        +List~VisualAsset~ assets
     }
 
     class Milestone {
@@ -241,32 +298,43 @@ classDiagram
         +String date
         +String status
         +String owner
+        +String description
     }
 
     class RiskItem {
         +String description
         +String severity
         +String mitigation
+        +String owner
     }
 
-    ProcessedDeckJSON "1" --> "*" SlideData
+    class VisualAsset {
+        +Int slide_number
+        +String kind
+        +String relative_path
+    }
+
+    ProcessedDeckJSON "1" --> "*" SlideSummary
     ProcessedDeckJSON "1" --> "*" Milestone
     ProcessedDeckJSON "1" --> "*" RiskItem
-    SlideDocument .. SlideData : indexed from
+    SlideSummary "1" --> "*" VisualAsset
+    SlideDocument .. SlideSummary : indexed from
 ```
 
 > **Note:** The POC index (`pptx-slides`) stores **one document per slide** so citations point to `file_name#slide-N`. The full structured deck JSON is stored locally in `data/processed/` and served by the backend API.
 
 **Search configuration:**
 - **Semantic configuration**: Prioritize `title`, `content`, `project_summary`, `notes`, `visual_analysis` as key fields
-- **Vector search**: HNSW algorithm on `content_vector` using text-embedding-3-large (1536 dims)
+- **Vector search**: HNSW algorithm on `content_vector` using text-embedding-3-small (1536 dims)
 - **Hybrid search**: Combine keyword + vector + semantic captions for best results
 
 ---
 
-## 7. Foundry Agent Design
+## 7. Foundry Agent Design (Future — Not Yet Implemented)
 
-### 7.1 Agent Configuration
+> **Status**: The Foundry Agent layer is architectural future work. The current system uses a backend search endpoint (`/api/projects/search`) with optional LLM-powered answer generation. When `AZURE_OPENAI_CHAT_DEPLOYMENT` is configured and the query is non-empty, the backend generates a synthesized answer using the AI Search results as context. This provides basic RAG-style Q&A without a full agent framework.
+
+### 7.1 Agent Configuration (Planned)
 
 The Foundry Agent acts as the intelligent query layer:
 
@@ -334,12 +402,14 @@ pptx-rag/
 │   ├── models.py                  # Structured extraction models
 │   ├── pptx_extractor.py          # python-pptx programmatic extraction
 │   ├── slide_renderer.py          # LibreOffice → pdf2image rendering
-│   ├── visual_llm.py              # Azure OpenAI vision analysis
-│   ├── pipeline.py                # Structuring + persistence logic
+│   ├── llm_enricher.py             # Azure OpenAI vision + text-only analysis + deck metadata
+│   ├── pipeline.py                # 4-stage processing orchestration + result merging
 │   ├── requirements.txt
 │   └── prompts/
 │       ├── slide_analysis_system.md
-│       └── slide_analysis_user.md
+│       ├── slide_analysis_user.md
+│       ├── deck_metadata_extraction_system.md
+│       └── deck_metadata_extraction_user.md
 ├── frontend/                      # React + Vite application
 │   ├── Dockerfile                 # nginx-based production image
 │   ├── package.json
@@ -361,11 +431,13 @@ pptx-rag/
 │   └── PROCESSING_AND_SEARCH_FLOW.md
 └── scripts/
     ├── dev-up.sh                  # Local development startup
-    ├── generate_sample_pptx.py    # Create sample test data
-    ├── ai_search_common.py        # Shared AI Search config
+    ├── generate_sample_pptx.py    # Create IT project sample decks
+    ├── generate_roadmap_samples.py # Create 5 diverse non-IT domain sample decks
+    ├── ai_search_common.py        # Shared AI Search config + utilities
     ├── create_ai_search_index.py  # Create AI Search index schema
     ├── index_processed_decks.py   # Upload processed JSON to AI Search
     ├── query_ai_search.py         # Query AI Search (keyword/vector/hybrid)
+    ├── clear_ai_search_index.sh   # Delete and recreate the AI Search index
     └── requirements.txt
 ```
 
@@ -445,18 +517,22 @@ These samples will include:
 ### Phase 2: Visual Pipeline (Week 2-3)
 - [x] Build Docker image with LibreOffice + pdf2image
 - [x] Implement slide-to-image rendering (selective, only flagged slides)
-- [x] Implement GPT-4o vision analysis with structured prompts
-- [x] Implement document structuring/merging pass
+- [x] Implement LLM vision analysis with structured prompts (gpt-4o-mini via `LLMEnricher`)
+- [x] Implement text-only LLM analysis for structurally complex non-visual slides
+- [x] Implement deck-level metadata extraction (technologies, project status)
+- [x] Implement document structuring/merging pass with deduplication
 - [x] Define and validate Pydantic schema for structured output
 - [ ] Write integration tests with sample PPTX files
 
 ### Phase 3: Indexing & Search (Week 3-4)
 - [x] Write Bicep modules for AI Search + Storage + OpenAI (AVM-based)
 - [x] Create AI Search index schema (slide-level, vector config, semantic config)
-- [x] Implement embedding generation (text-embedding-3-large)
+- [x] Implement embedding generation (text-embedding-3-small)
 - [x] Implement AI Search push indexing (via backend `AiSearchClient`)
 - [x] Implement upload-time indexing in backend `/api/process/upload`
-- [ ] Test end-to-end: upload PPTX → process → AI Search index
+- [x] Implement LLM-powered answer generation in search endpoint
+- [x] Implement local fallback search over `data/processed` JSON files
+- [x] Test end-to-end: upload PPTX → process → AI Search index
 
 ### Phase 4: Agent & Query Layer (Week 4-5)
 - [ ] Set up AI Foundry hub + project via Bicep
@@ -536,7 +612,7 @@ A dedicated processor Container App gives full control over the pipeline with sh
 |---|---|---|
 | Azure AI Search (Basic) | ~$75 | 15 GB storage, 3 replicas |
 | Azure OpenAI (GPT-4o) | ~$30-60 | Ingestion vision + chat queries. ~50K input tokens/mo for chat, ~500K for batch ingestion |
-| Azure OpenAI (Embeddings) | ~$2-5 | text-embedding-3-large, ~500 docs × 2K tokens |
+| Azure OpenAI (Embeddings) | ~$2-5 | text-embedding-3-small, ~500 docs × 2K tokens |
 | Azure Container Apps (Processor) | ~$10-20 | Consumption plan, scales to zero when idle |
 | Azure Blob Storage | ~$1-2 | PPTX files + processed JSON + rendered images |
 | Azure Container Apps (Backend + Frontend) | ~$15-35 | Consumption plan, ~low traffic for POC |
