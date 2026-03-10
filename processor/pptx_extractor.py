@@ -130,6 +130,7 @@ class PptxExtractor:
                 slide_number, title or f"Slide {slide_number}", ", ".join(reasons),
             )
         else:
+            reasons = []
             logger.info(
                 "Slide classified as text_only slide_number=%s title=%r shapes=%s text_blocks=%s",
                 slide_number, title or f"Slide {slide_number}", len(shape_types), len(text_blocks),
@@ -144,6 +145,7 @@ class PptxExtractor:
             "notes": notes,
             "visual_heavy": visual_heavy,
             "needs_llm": needs_llm,
+            "classification_reasons": reasons,
             "shape_counts": Counter(shape_types),
             "all_text": all_text,
         }

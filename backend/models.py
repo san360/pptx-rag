@@ -54,6 +54,8 @@ class ProcessedDeck(BaseModel):
 
 class ProcessorRequest(BaseModel):
     file_path: str
+    job_id: str | None = None
+    callback_url: str | None = None
 
 
 class SearchHit(BaseModel):

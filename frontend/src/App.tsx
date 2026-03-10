@@ -1,12 +1,14 @@
-import { ChangeEvent, FormEvent, useState } from 'react'
+import { ChangeEvent, FormEvent, useEffect, useState } from 'react'
 import ReactMarkdown from 'react-markdown'
 
 import {
   SearchHit,
   SearchResponse,
   searchProjects,
-  uploadDeck,
+  uploadDeckAsync,
 } from './api'
+import { DebugPane } from './components/DebugPane'
+import { useProcessingEvents } from './hooks/useProcessingEvents'
 import './styles.css'
 
 export default function App() {
@@ -16,6 +18,10 @@ export default function App() {
   const [selectedFile, setSelectedFile] = useState<File | null>(null)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const [debugOpen, setDebugOpen] = useState(false)
+  const [activeJobId, setActiveJobId] = useState<string | null>(null)
+
+  const { state: debugState, selectSlide, dispatch: debugDispatch } = useProcessingEvents(activeJobId)
 
   async function handleSearch(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
@@ -41,16 +47,14 @@ export default function App() {
 
     setBusy(true)
     setError(null)
-    try {
-      const processed = await uploadDeck(selectedFile)
-      setSelectedFile(null)
+    setDebugOpen(true)
+    debugDispatch({ type: 'RESET' })
 
-      // Auto-search AI Search with the processed deck's project name
-      const autoQuery = processed.project_name || processed.file_name
-      setQuery(autoQuery)
-      const response = await searchProjects(autoQuery)
-      setSearchResults(response.items)
-      setSearchMeta(response)
+    try {
+      const result = await uploadDeckAsync(selectedFile)
+      setActiveJobId(result.job_id)
+      debugDispatch({ type: 'JOB_CREATED', payload: { job_id: result.job_id, file_name: result.file_name } })
+      setSelectedFile(null)
     } catch (uploadError) {
       setError(uploadError instanceof Error ? uploadError.message : 'Upload failed')
     } finally {
@@ -62,6 +66,18 @@ export default function App() {
     const nextFile = event.target.files?.[0] || null
     setSelectedFile(nextFile)
   }
+
+  // Auto-search when deck processing completes
+  useEffect(() => {
+    if (debugState.completed && debugState.deckId && debugState.fileName) {
+      const autoQuery = debugState.fileName
+      searchProjects(autoQuery).then(response => {
+        setSearchResults(response.items)
+        setSearchMeta(response)
+        setQuery(autoQuery)
+      }).catch(() => {})
+    }
+  }, [debugState.completed, debugState.deckId]) // eslint-disable-line react-hooks/exhaustive-deps
 
   return (
     <div className="app-shell">
@@ -76,6 +92,13 @@ export default function App() {
         <div className="hero-panel">
           <span>{searchMeta ? `${searchMeta.total} results` : 'No search yet'}</span>
           <span>{searchMeta ? `Provider: ${searchMeta.provider}` : 'Search provider detected at runtime'}</span>
+          <button
+            className={`debug-toggle-btn ${debugOpen ? 'debug-toggle-btn--active' : ''}`}
+            type="button"
+            onClick={() => setDebugOpen(prev => !prev)}
+          >
+            {debugOpen ? '🔍 Debug ▾' : '🔍 Debug ▸'}
+          </button>
         </div>
       </header>
 
@@ -156,6 +179,13 @@ export default function App() {
           ) : <p>Run a search or upload a PPTX to see AI Search results here.</p>}
         </section>
       </main>
+
+      <DebugPane
+        state={debugState}
+        open={debugOpen}
+        onToggle={() => setDebugOpen(prev => !prev)}
+        onSelectSlide={selectSlide}
+      />
     </div>
   )
 }

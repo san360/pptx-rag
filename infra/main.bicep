@@ -267,6 +267,7 @@ resource aiServicesAccountResource 'Microsoft.CognitiveServices/accounts@2024-10
   }
 }
 
+@batchSize(1)
 resource aiModelDeployments 'Microsoft.CognitiveServices/accounts/deployments@2024-10-01' = [for deployment in aiDeployments: {
   parent: aiServicesAccountResource
   name: deployment.name

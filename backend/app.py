@@ -1,9 +1,14 @@
+import asyncio
 import logging
+import uuid
+from collections import defaultdict
+from datetime import datetime, timezone
 from pathlib import Path
 
-from fastapi import FastAPI, File, HTTPException, UploadFile
+from fastapi import FastAPI, File, HTTPException, Request, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
+from starlette.responses import StreamingResponse
 
 from ai_search import AiSearchClient, local_search_to_hit
 from config import settings
@@ -47,6 +52,10 @@ ai_search = (
     if settings.ai_search_enabled
     else None
 )
+
+# --- In-memory event buffers for SSE streaming ---
+_event_buffers: dict[str, list[dict]] = defaultdict(list)
+_event_conditions: dict[str, asyncio.Event] = defaultdict(asyncio.Event)
 
 app.mount("/files", StaticFiles(directory=settings.data_root), name="files")
 
@@ -95,21 +104,139 @@ async def get_project(deck_id: str) -> ProcessedDeck:
     return project
 
 
-@app.post("/api/process/upload", response_model=ProcessedDeck)
-async def upload_and_process(file: UploadFile = File(...)) -> ProcessedDeck:
+@app.post("/api/process/upload")
+async def upload_and_process(file: UploadFile = File(...)) -> dict:
+    """Async upload — returns job_id immediately, processes in background."""
     if not file.filename or not file.filename.lower().endswith(".pptx"):
         raise HTTPException(status_code=400, detail="Only .pptx files are supported")
 
+    job_id = uuid.uuid4().hex[:12]
     destination = settings.uploads_dir / Path(file.filename).name
     destination.write_bytes(await file.read())
-    processed = await processor.process(destination)
-    if ai_search is not None:
-        try:
-            ai_search.index_deck(processed)
-        except Exception:
-            logger.exception("Failed to index processed deck in Azure AI Search deck_id=%s", processed.id)
-            raise HTTPException(status_code=502, detail="Deck processed locally, but Azure AI Search indexing failed")
-    return processed
+
+    # Emit initial job_created event
+    _push_event(job_id, {
+        "job_id": job_id,
+        "timestamp": datetime.now(timezone.utc).isoformat(),
+        "event": "job_created",
+        "data": {"file_name": file.filename, "slide_count": 0},
+    })
+
+    # Kick off background processing
+    asyncio.create_task(_run_processing(job_id, destination))
+
+    return {"job_id": job_id, "file_name": file.filename}
+
+
+async def _run_processing(job_id: str, file_path: Path) -> None:
+    """Background task: call processor with callback URL, then index."""
+    callback_url = f"{settings.callback_base_url}/api/process/{job_id}/event"
+    try:
+        processed = await processor.process(
+            file_path,
+            job_id=job_id,
+            callback_url=callback_url,
+        )
+        if ai_search is not None:
+            try:
+                succeeded, indexed_docs = ai_search.index_deck(processed)
+                _push_event(job_id, {
+                    "job_id": job_id,
+                    "timestamp": datetime.now(timezone.utc).isoformat(),
+                    "event": "ai_search_indexed",
+                    "data": {
+                        "documents": indexed_docs,
+                        "succeeded": succeeded,
+                        "total": len(indexed_docs),
+                    },
+                })
+            except Exception:
+                logger.exception("Failed to index deck in AI Search deck_id=%s", processed.id)
+
+        _push_event(job_id, {
+            "job_id": job_id,
+            "timestamp": datetime.now(timezone.utc).isoformat(),
+            "event": "processing_result",
+            "data": {"deck_id": processed.id, "success": True},
+        })
+    except Exception as exc:
+        logger.exception("Background processing failed job_id=%s", job_id)
+        _push_event(job_id, {
+            "job_id": job_id,
+            "timestamp": datetime.now(timezone.utc).isoformat(),
+            "event": "deck_error",
+            "data": {"error": str(exc)},
+        })
+    finally:
+        _push_event(job_id, {
+            "job_id": job_id,
+            "timestamp": datetime.now(timezone.utc).isoformat(),
+            "event": "__stream_end__",
+            "data": {},
+        })
+
+
+@app.post("/api/process/{job_id}/event")
+async def receive_event(job_id: str, request: Request) -> dict:
+    """Callback endpoint — processor POSTs events here during processing."""
+    event_data = await request.json()
+    _push_event(job_id, event_data)
+    return {"status": "ok"}
+
+
+@app.get("/api/process/{job_id}/events")
+async def stream_events(job_id: str) -> StreamingResponse:
+    """SSE endpoint — streams events as they arrive for a given job."""
+    async def event_generator():
+        idx = 0
+        while True:
+            buf = _event_buffers.get(job_id, [])
+            while idx < len(buf):
+                evt = buf[idx]
+                event_type = evt.get("event", "message")
+                if event_type == "__stream_end__":
+                    return
+                yield f"event: {event_type}\ndata: {_json_dumps(evt)}\n\n"
+                idx += 1
+            # Wait for new events
+            _event_conditions[job_id].clear()
+            await _event_conditions[job_id].wait()
+
+    return StreamingResponse(
+        event_generator(),
+        media_type="text/event-stream",
+        headers={
+            "Cache-Control": "no-cache",
+            "Connection": "keep-alive",
+            "X-Accel-Buffering": "no",
+        },
+    )
+
+
+@app.get("/api/process/{deck_id}/events/replay")
+async def replay_events(deck_id: str) -> list[dict]:
+    """Return the saved .events.jsonl for a previously processed deck."""
+    import json
+    log_path = settings.processed_dir / f"{deck_id}.events.jsonl"
+    if not log_path.exists():
+        raise HTTPException(status_code=404, detail="No event log for this deck")
+    events = []
+    for line in log_path.read_text(encoding="utf-8").splitlines():
+        line = line.strip()
+        if line:
+            events.append(json.loads(line))
+    return events
+
+
+def _push_event(job_id: str, event_data: dict) -> None:
+    """Push an event into the buffer and wake up any SSE listeners."""
+    _event_buffers[job_id].append(event_data)
+    _event_conditions[job_id].set()
+
+
+def _json_dumps(obj: dict) -> str:
+    import json
+    return json.dumps(obj)
 
 
 if __name__ == "__main__":

@@ -105,6 +105,21 @@ export async function uploadDeck(file: File): Promise<ProcessedDeck> {
   })
 }
 
+export type UploadJobResponse = {
+  job_id: string
+  file_name: string
+}
+
+export async function uploadDeckAsync(file: File): Promise<UploadJobResponse> {
+  const body = new FormData()
+  body.append('file', file)
+
+  return request<UploadJobResponse>('/api/process/upload', {
+    method: 'POST',
+    body,
+  })
+}
+
 export function assetUrl(relativePath: string): string {
   return `${apiBaseUrl}/files/${relativePath}`
 }

@@ -1,10 +1,11 @@
 import logging
+import uuid
 from pathlib import Path
 
 from fastapi import FastAPI, HTTPException
 
 from config import settings
-from models import ProcessedDeck, ProcessorRequest
+from models import CallbackEmitter, NullEmitter, ProcessedDeck, ProcessorRequest
 from pipeline import ProcessingPipeline
 from llm_enricher import LLMConfigurationError, LLMEnricher
 
@@ -47,7 +48,14 @@ async def process_deck(request: ProcessorRequest) -> ProcessedDeck:
         raise HTTPException(status_code=404, detail="Input file not found")
     if pptx_path.suffix.lower() != ".pptx":
         raise HTTPException(status_code=400, detail="Only .pptx files are supported")
-    return pipeline.process(pptx_path)
+
+    job_id = request.job_id or uuid.uuid4().hex[:12]
+    if request.callback_url:
+        emitter = CallbackEmitter(job_id=job_id, callback_url=request.callback_url)
+    else:
+        emitter = NullEmitter()
+
+    return pipeline.process(pptx_path, emitter=emitter)
 
 
 if __name__ == "__main__":
