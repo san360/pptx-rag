@@ -91,7 +91,27 @@ def iter_processed_decks(processed_dir: Path | None = None):
 def build_slide_documents(deck: dict) -> list[dict]:
     technologies = [value for value in deck.get('technologies', []) if value]
     milestone_names = [item.get('name') for item in deck.get('milestones', []) if item.get('name')]
+    milestone_details = [
+        ' — '.join(part for part in [
+            item.get('name', ''),
+            item.get('date', ''),
+            item.get('status', ''),
+            item.get('description', ''),
+        ] if part)
+        for item in deck.get('milestones', [])
+        if item.get('name')
+    ]
     risk_descriptions = [item.get('description') for item in deck.get('risks', []) if item.get('description')]
+    risk_details = [
+        ' — '.join(part for part in [
+            item.get('description', ''),
+            f"Severity: {item['severity']}" if item.get('severity') else '',
+            f"Mitigation: {item['mitigation']}" if item.get('mitigation') else '',
+            f"Owner: {item['owner']}" if item.get('owner') else '',
+        ] if part)
+        for item in deck.get('risks', [])
+        if item.get('description')
+    ]
     project_summary = deck.get('project_summary') or ''
     source_path = deck.get('source_path') or ''
     file_name = deck.get('file_name') or ''
@@ -124,8 +144,8 @@ def build_slide_documents(deck: dict) -> list[dict]:
                 visual_analysis,
                 notes,
                 f"Technologies: {', '.join(technologies)}" if technologies else '',
-                f"Milestones: {'; '.join(milestone_names)}" if milestone_names else '',
-                f"Risks: {'; '.join(risk_descriptions)}" if risk_descriptions else '',
+                f"Milestones: {'; '.join(milestone_details)}" if milestone_details else '',
+                f"Risks: {'; '.join(risk_details)}" if risk_details else '',
             ]
             if part
         ).strip()

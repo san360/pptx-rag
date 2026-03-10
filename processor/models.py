@@ -34,6 +34,7 @@ class SlideSummary(BaseModel):
     visual_analysis: str | None = None
     notes: str | None = None
     visual_heavy: bool = False
+    needs_llm: bool = False
     assets: list[VisualAsset] = Field(default_factory=list)
 
 

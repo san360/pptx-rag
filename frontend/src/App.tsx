@@ -101,6 +101,8 @@ export default function App() {
             {[
               'List all the projects running late',
               'Summary of all the projects by status',
+              'List risks by owner and severity for Phoenix CRM',
+              'List milestones by owner status and date for Phoenix CRM',
             ].map((q) => (
               <div key={q} className="sample-query-row">
                 <span className="sample-query-text">{q}</span>

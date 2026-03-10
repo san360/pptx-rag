@@ -34,6 +34,8 @@ class PptxExtractor:
         image_count = 0
         chart_count = 0
         connector_count = 0
+        auto_shape_count = 0
+        group_count = 0
 
         for shape in slide.shapes:
             shape_type = str(shape.shape_type)
@@ -64,14 +66,35 @@ class PptxExtractor:
             if shape.shape_type == MSO_SHAPE_TYPE.LINE:
                 connector_count += 1
 
+            if shape.shape_type == MSO_SHAPE_TYPE.AUTO_SHAPE:
+                auto_shape_count += 1
+
+            if shape.shape_type == MSO_SHAPE_TYPE.GROUP:
+                group_count += 1
+
         notes = self._extract_notes(slide)
         all_text = "\n".join(filter(None, [title, *text_blocks, notes]))
+
+        # visual_heavy: controls whether the slide is rendered to PNG for vision LLM
         visual_heavy = bool(
             image_count
             or chart_count
-            or connector_count >= 4
-            or (len(shape_types) >= 8 and len(text_blocks) <= 3)
+            or tables
+            or connector_count >= 2
+            or auto_shape_count >= 3
+            or group_count
         )
+
+        # needs_llm: True unless the slide contains only plain text
+        text_only = (
+            not image_count
+            and not chart_count
+            and not connector_count
+            and not auto_shape_count
+            and not group_count
+            and not tables
+        )
+        needs_llm = not text_only
 
         if not title and text_blocks:
             title = text_blocks[0].splitlines()[0].strip()
@@ -82,18 +105,34 @@ class PptxExtractor:
                 reasons.append(f"images={image_count}")
             if chart_count:
                 reasons.append(f"charts={chart_count}")
-            if connector_count >= 4:
+            if tables:
+                reasons.append(f"tables={len(tables)}")
+            if connector_count >= 2:
                 reasons.append(f"connectors={connector_count}")
-            if len(shape_types) >= 8 and len(text_blocks) <= 3:
-                reasons.append(f"high_shape_low_text(shapes={len(shape_types)}, text_blocks={len(text_blocks)})")
+            if auto_shape_count >= 3:
+                reasons.append(f"auto_shapes={auto_shape_count}")
+            if group_count:
+                reasons.append(f"groups={group_count}")
             logger.info(
-                "Slide classified as visual_heavy slide_number=%s title=%r reasons=[%s]",
+                "Slide classified as visual_heavy slide_number=%s title=%r reasons=[%s] needs_llm=%s",
+                slide_number, title or f"Slide {slide_number}", ", ".join(reasons), needs_llm,
+            )
+        elif needs_llm:
+            reasons = []
+            if tables:
+                reasons.append(f"tables={len(tables)}")
+            if connector_count:
+                reasons.append(f"connectors={connector_count}")
+            if auto_shape_count:
+                reasons.append(f"auto_shapes={auto_shape_count}")
+            logger.info(
+                "Slide classified as needs_llm slide_number=%s title=%r reasons=[%s]",
                 slide_number, title or f"Slide {slide_number}", ", ".join(reasons),
             )
         else:
             logger.info(
-                "Slide classified as text_extractable slide_number=%s title=%r shapes=%s text_blocks=%s images=%s charts=%s connectors=%s",
-                slide_number, title or f"Slide {slide_number}", len(shape_types), len(text_blocks), image_count, chart_count, connector_count,
+                "Slide classified as text_only slide_number=%s title=%r shapes=%s text_blocks=%s",
+                slide_number, title or f"Slide {slide_number}", len(shape_types), len(text_blocks),
             )
 
         return {
@@ -104,6 +143,7 @@ class PptxExtractor:
             "charts": charts,
             "notes": notes,
             "visual_heavy": visual_heavy,
+            "needs_llm": needs_llm,
             "shape_counts": Counter(shape_types),
             "all_text": all_text,
         }

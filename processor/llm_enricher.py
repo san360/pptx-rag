@@ -109,7 +109,7 @@ class LLMEnricher:
             response = client.chat.completions.create(
                 model=self.deployment,
                 response_format={"type": "json_object"},
-                max_completion_tokens=700,
+                max_completion_tokens=1000,
                 messages=[
                     {
                         "role": "system",
@@ -140,6 +140,76 @@ class LLMEnricher:
         usage = getattr(response, "usage", None)
         logger.info(
             "Completed LLM slide analysis slide_number=%s title=%r deployment=%s latency_ms=%s prompt_tokens=%s completion_tokens=%s total_tokens=%s",
+            slide_number,
+            slide_title,
+            self.deployment,
+            elapsed_ms,
+            getattr(usage, "prompt_tokens", "n/a"),
+            getattr(usage, "completion_tokens", "n/a"),
+            getattr(usage, "total_tokens", "n/a"),
+        )
+
+        content = response.choices[0].message.content or ""
+        return VisualInsight.model_validate(json.loads(content))
+
+    def analyze_slide_text_only(
+        self,
+        slide_number: int,
+        slide_title: str,
+        extracted_text: str,
+        notes: str,
+        charts: list[dict],
+        tables: list[list[list[str]]],
+    ) -> VisualInsight:
+        """LLM analysis for structurally complex slides without a rendered image."""
+        client = self._get_client()
+        prompt = self._build_prompt(slide_title, extracted_text, notes, charts, tables)
+        prompt_preview = " ".join(prompt.split())[:400]
+        start_time = time.perf_counter()
+
+        logger.info(
+            "Starting LLM text-only slide analysis slide_number=%s title=%r deployment=%s prompt_chars=%s",
+            slide_number,
+            slide_title,
+            self.deployment,
+            len(prompt),
+        )
+        logger.debug(
+            "LLM text-only prompt preview slide_number=%s title=%r preview=%r",
+            slide_number,
+            slide_title,
+            prompt_preview,
+        )
+
+        try:
+            response = client.chat.completions.create(
+                model=self.deployment,
+                response_format={"type": "json_object"},
+                max_completion_tokens=1000,
+                messages=[
+                    {
+                        "role": "system",
+                        "content": self._slide_system_prompt,
+                    },
+                    {
+                        "role": "user",
+                        "content": prompt,
+                    },
+                ],
+            )
+        except Exception:
+            logger.exception(
+                "LLM text-only slide analysis failed slide_number=%s title=%r deployment=%s",
+                slide_number,
+                slide_title,
+                self.deployment,
+            )
+            raise
+
+        elapsed_ms = int((time.perf_counter() - start_time) * 1000)
+        usage = getattr(response, "usage", None)
+        logger.info(
+            "Completed LLM text-only slide analysis slide_number=%s title=%r deployment=%s latency_ms=%s prompt_tokens=%s completion_tokens=%s total_tokens=%s",
             slide_number,
             slide_title,
             self.deployment,

@@ -26,22 +26,25 @@ class ProcessingPipeline:
     def process(self, pptx_path: Path) -> ProcessedDeck:
         extracted = self.extractor.extract(str(pptx_path))
         slides = extracted["slides"]
-        visual_slides = [slide["slide_number"] for slide in slides if slide["visual_heavy"]]
-        local_slides = [slide["slide_number"] for slide in slides if not slide["visual_heavy"]]
+        render_slides = [slide["slide_number"] for slide in slides if slide["visual_heavy"]]
+        llm_slides = set(slide["slide_number"] for slide in slides if slide["needs_llm"])
+        local_only_slides = [slide["slide_number"] for slide in slides if not slide["needs_llm"]]
         logger.info(
-            "Processing deck file_name=%s slide_count=%s visual_slide_count=%s local_slide_count=%s",
+            "Processing deck file_name=%s slide_count=%s render_count=%s llm_count=%s local_only_count=%s",
             pptx_path.name,
             len(slides),
-            len(visual_slides),
-            len(local_slides),
+            len(render_slides),
+            len(llm_slides),
+            len(local_only_slides),
         )
         logger.info(
-            "Slide routing file_name=%s local_text_extraction=%s llm_visual_analysis=%s",
+            "Slide routing file_name=%s local_only=%s llm_analysis=%s render_for_vision=%s",
             pptx_path.name,
-            local_slides,
-            visual_slides,
+            local_only_slides,
+            sorted(llm_slides),
+            render_slides,
         )
-        rendered_assets = self.renderer.render(pptx_path, visual_slides, self.assets_dir)
+        rendered_assets = self.renderer.render(pptx_path, render_slides, self.assets_dir)
 
         slide_summaries: list[SlideSummary] = []
         milestones: list[Milestone] = []
@@ -60,15 +63,8 @@ class ProcessingPipeline:
 
             assets: list[VisualAsset] = []
             visual_analysis = None
-            if slide["slide_number"] not in rendered_assets:
-                logger.info(
-                    "Local text extraction for slide slide_number=%s title=%r method=local_text text_chars=%s tables=%s charts=%s",
-                    slide["slide_number"],
-                    slide["title"],
-                    len(slide["all_text"]),
-                    len(slide["tables"]),
-                    len(slide["charts"]),
-                )
+            insight = None
+
             if slide["slide_number"] in rendered_assets:
                 asset_path = Path(rendered_assets[slide["slide_number"]])
                 relative_path = str(asset_path.relative_to(self.processed_dir.parent))
@@ -88,6 +84,34 @@ class ProcessingPipeline:
                     slide["charts"],
                     slide["tables"],
                 )
+            elif slide["slide_number"] in llm_slides:
+                logger.info(
+                    "Text-only LLM analysis for slide slide_number=%s title=%r text_chars=%s tables=%s charts=%s",
+                    slide["slide_number"],
+                    slide["title"],
+                    len(slide["all_text"]),
+                    len(slide["tables"]),
+                    len(slide["charts"]),
+                )
+                insight = self.llm_enricher.analyze_slide_text_only(
+                    slide["slide_number"],
+                    slide["title"],
+                    slide["all_text"],
+                    slide["notes"],
+                    slide["charts"],
+                    slide["tables"],
+                )
+            else:
+                logger.info(
+                    "Local text extraction for slide slide_number=%s title=%r method=local_text text_chars=%s tables=%s charts=%s",
+                    slide["slide_number"],
+                    slide["title"],
+                    len(slide["all_text"]),
+                    len(slide["tables"]),
+                    len(slide["charts"]),
+                )
+
+            if insight is not None:
                 visual_analysis = insight.summary
                 milestones.extend(insight.milestones)
                 risks.extend(insight.risks)
@@ -102,6 +126,7 @@ class ProcessingPipeline:
                     visual_analysis=visual_analysis,
                     notes=slide["notes"] or None,
                     visual_heavy=slide["visual_heavy"],
+                    needs_llm=slide["needs_llm"],
                     assets=assets,
                 )
             )
@@ -150,7 +175,17 @@ class ProcessingPipeline:
         if slide["text_blocks"]:
             parts.append(" ".join(slide["text_blocks"][:2]))
         if slide["tables"]:
-            parts.append(f"{len(slide['tables'])} table(s) extracted")
+            for table in slide["tables"]:
+                if len(table) < 2:
+                    continue
+                headers = table[0]
+                for row in table[1:]:
+                    row_text = ", ".join(
+                        f"{headers[i]}: {cell}" for i, cell in enumerate(row)
+                        if i < len(headers) and cell.strip()
+                    )
+                    if row_text:
+                        parts.append(row_text)
         if slide["charts"]:
             parts.append(f"{len(slide['charts'])} chart(s) extracted")
         if slide["visual_heavy"]:
