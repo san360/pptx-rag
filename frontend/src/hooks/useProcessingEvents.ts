@@ -21,6 +21,7 @@ const initialSlide = (): SlideDebugState => ({
   completionTokens: null,
   totalTokens: null,
   latencyMs: null,
+  slideJson: null,
 })
 
 export const initialDebugState: DebugPaneState = {
@@ -29,11 +30,13 @@ export const initialDebugState: DebugPaneState = {
   slideCount: 0,
   currentStage: null,
   stageTimings: {},
+  stageJsonData: {},
   slides: [],
   selectedSlide: null,
   completed: false,
   error: null,
   deckId: null,
+  aiSearchDocuments: null,
 }
 
 function findOrCreateSlide(slides: SlideDebugState[], slideNumber: number): [SlideDebugState[], number] {
@@ -130,6 +133,31 @@ export function debugReducer(state: DebugPaneState, action: DebugAction): DebugP
     case 'DECK_METADATA_COMPLETE':
       return state
 
+    case 'STAGE_JSON': {
+      const { stage, json_data } = action.payload
+      return {
+        ...state,
+        stageJsonData: { ...state.stageJsonData, [stage]: json_data },
+      }
+    }
+
+    case 'SLIDE_JSON': {
+      const { slide_number, json_data } = action.payload
+      return {
+        ...state,
+        slides: updateSlide(state.slides, slide_number, {
+          slideJson: json_data,
+        }),
+      }
+    }
+
+    case 'AI_SEARCH_INDEXED': {
+      return {
+        ...state,
+        aiSearchDocuments: action.payload.documents,
+      }
+    }
+
     case 'DECK_COMPLETE': {
       // Mark all classified-but-not-analyzed slides (local only) as done
       const finalSlides = state.slides.map(s =>
@@ -169,6 +197,9 @@ const EVENT_TO_ACTION: Record<string, string> = {
   deck_metadata_complete: 'DECK_METADATA_COMPLETE',
   deck_complete: 'DECK_COMPLETE',
   deck_error: 'DECK_ERROR',
+  stage_json: 'STAGE_JSON',
+  slide_json: 'SLIDE_JSON',
+  ai_search_indexed: 'AI_SEARCH_INDEXED',
 }
 
 export function useProcessingEvents(jobId: string | null) {
@@ -184,6 +215,7 @@ export function useProcessingEvents(jobId: string | null) {
       'slide_classified', 'slide_rendered', 'slide_analysis_start',
       'slide_analysis_complete', 'slide_analysis_error',
       'deck_metadata_complete', 'deck_complete', 'deck_error',
+      'stage_json', 'slide_json', 'ai_search_indexed',
       'processing_result',
     ]
 

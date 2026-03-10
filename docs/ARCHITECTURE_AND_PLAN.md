@@ -81,7 +81,7 @@ flowchart TD
     subgraph Processor["Processor Service — FastAPI Worker Container"]
         S1["Stage 1: Programmatic Triage\n(python-pptx)\n• Extract text, tables, chart data\n• Classify slides: visual_heavy + needs_llm\n• Extract speaker notes & properties"]
         S2["Stage 2: Visual Extraction\n(LibreOffice → pdf2image)\n• Render visual-heavy slides to PNG"]
-        S3["Stage 3: LLM Analysis\n(Azure OpenAI gpt-4o-mini)\n• Vision analysis for visual-heavy slides\n• Text-only analysis for complex non-visual slides\n• Extract milestones, technologies, risks"]
+        S3["Stage 3: LLM Analysis\n(Azure OpenAI gpt-5.1)\n• Vision analysis for visual-heavy slides\n• Text-only analysis for complex non-visual slides\n• Extract milestones, technologies, risks"]
         S4["Stage 4: Deck Metadata + Result Merging\n• LLM deck-level metadata extraction\n• Merge programmatic + vision + text-only data\n• Deduplicate and produce structured JSON"]
     end
 
@@ -113,7 +113,7 @@ flowchart TD
 | Resource | Purpose | SKU/Tier |
 |---|---|---|
 | **Azure Storage Account** | Azure Files share mounted at `/workspace/data` for uploads and processed JSON | Standard LRS |
-| **Azure OpenAI Service** | gpt-4o-mini for vision + structuring, text-embedding-3-small for vectors | Standard S0 (via Azure AI Services account) |
+| **Azure OpenAI Service** | gpt-5.1 for vision + structuring, text-embedding-3-small for vectors | Standard S0 (via Azure AI Services account) |
 | **Azure AI Search** | Slide-level index with hybrid search (keyword + vector + semantic) | Basic |
 | **Azure Container Apps** | Backend API + Processor worker + React frontend (3 apps) | Consumption |
 | **Azure Container Registry** | Remote Docker builds for all 3 services | Basic |
@@ -166,7 +166,7 @@ For each slide that requires LLM analysis, the `LLMEnricher` follows one of two 
 
 **Path A: Vision Analysis (visual-heavy slides)**
 
-For each flagged visual-heavy slide image, send to gpt-4o-mini with:
+For each flagged visual-heavy slide image, send to gpt-5.1 with:
 - The rendered slide image (base64-encoded PNG)
 - The programmatically extracted text from that slide (as context)
 - Charts and tables as JSON context
@@ -517,7 +517,7 @@ These samples will include:
 ### Phase 2: Visual Pipeline (Week 2-3)
 - [x] Build Docker image with LibreOffice + pdf2image
 - [x] Implement slide-to-image rendering (selective, only flagged slides)
-- [x] Implement LLM vision analysis with structured prompts (gpt-4o-mini via `LLMEnricher`)
+- [x] Implement LLM vision analysis with structured prompts (gpt-5.1 via `LLMEnricher`)
 - [x] Implement text-only LLM analysis for structurally complex non-visual slides
 - [x] Implement deck-level metadata extraction (technologies, project status)
 - [x] Implement document structuring/merging pass with deduplication

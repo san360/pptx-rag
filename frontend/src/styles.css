@@ -642,12 +642,18 @@ input {
 
 .pipeline-stage {
   display: flex;
-  align-items: center;
+  flex-direction: column;
   gap: 0.35rem;
   font-size: 0.84rem;
   padding: 0.3rem 0.65rem;
   border-radius: 12px;
   background: rgba(20, 35, 31, 0.05);
+}
+
+.pipeline-stage__row {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
 }
 
 .pipeline-stage--running {
@@ -690,8 +696,8 @@ input {
 /* ─── Slide Card ─── */
 
 .slide-card {
-  flex: 0 0 140px;
-  width: 140px;
+  flex: 0 0 160px;
+  width: 160px;
   display: grid;
   gap: 0.4rem;
   padding: 0.65rem;
@@ -701,6 +707,7 @@ input {
   cursor: pointer;
   text-align: left;
   box-shadow: none;
+  overflow: hidden;
   transition: border-color 160ms ease, box-shadow 160ms ease;
 }
 
@@ -721,22 +728,26 @@ input {
   justify-content: space-between;
   align-items: start;
   gap: 0.25rem;
+  min-width: 0;
+  overflow: hidden;
 }
 
 .slide-card__number {
   font-size: 0.72rem;
   font-weight: 700;
   color: rgba(20, 35, 31, 0.55);
+  white-space: nowrap;
 }
 
 .slide-card__badge {
-  font-size: 0.62rem;
+  font-size: 0.6rem;
   font-weight: 700;
   text-transform: uppercase;
-  letter-spacing: 0.06em;
-  padding: 0.15rem 0.4rem;
+  letter-spacing: 0.04em;
+  padding: 0.15rem 0.35rem;
   border-radius: 8px;
   white-space: nowrap;
+  flex-shrink: 0;
 }
 
 .badge--vision {
@@ -799,6 +810,7 @@ input {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+  min-width: 0;
   color: #14231f;
 }
 
@@ -893,5 +905,48 @@ input {
   gap: 0.75rem;
   font-size: 0.82rem;
   color: rgba(20, 35, 31, 0.55);
+}
+
+/* ─── Stage & Slide JSON Panels ─── */
+
+.stage-json-panel {
+  border-radius: 12px;
+  background: rgba(20, 35, 31, 0.04);
+  border: 1px solid rgba(20, 35, 31, 0.08);
+  padding: 0.5rem 0.7rem;
+  margin-top: 0.4rem;
+}
+
+.stage-json-panel summary {
+  cursor: pointer;
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--teal);
+  user-select: none;
+}
+
+.stage-json-panel pre {
+  margin: 0.5rem 0 0;
+  overflow: auto;
+  max-height: 300px;
+  white-space: pre-wrap;
+  word-break: break-word;
+  font-family: 'Fira Code', 'Consolas', monospace;
+  font-size: 0.72rem;
+  line-height: 1.4;
+  background: rgba(20, 35, 31, 0.03);
+  border-radius: 8px;
+  padding: 0.5rem;
+}
+
+.ai-search-json-panel {
+  margin-top: 1rem;
+  background: rgba(15, 118, 110, 0.04);
+  border-color: rgba(15, 118, 110, 0.15);
+}
+
+.ai-search-json-panel summary {
+  font-size: 0.85rem;
+  color: var(--teal);
 }
 

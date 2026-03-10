@@ -21,6 +21,7 @@ export interface SlideDebugState {
   completionTokens: number | null
   totalTokens: number | null
   latencyMs: number | null
+  slideJson: Record<string, unknown> | null
 }
 
 export interface DebugPaneState {
@@ -29,11 +30,13 @@ export interface DebugPaneState {
   slideCount: number
   currentStage: string | null
   stageTimings: Record<string, number>
+  stageJsonData: Record<string, unknown>
   slides: SlideDebugState[]
   selectedSlide: number | null
   completed: boolean
   error: string | null
   deckId: string | null
+  aiSearchDocuments: Record<string, unknown>[] | null
 }
 
 export type DebugAction =
@@ -48,5 +51,8 @@ export type DebugAction =
   | { type: 'DECK_METADATA_COMPLETE'; payload: { project_name: string; project_status: string; technologies_count: number; milestones_count: number; risks_count: number } }
   | { type: 'DECK_COMPLETE'; payload: { deck_id: string; file_name: string; total_duration_ms: number; slides_processed: number } }
   | { type: 'DECK_ERROR'; payload: { error: string } }
+  | { type: 'STAGE_JSON'; payload: { stage: string; json_data: unknown } }
+  | { type: 'SLIDE_JSON'; payload: { slide_number: number; json_data: Record<string, unknown> } }
+  | { type: 'AI_SEARCH_INDEXED'; payload: { documents: Record<string, unknown>[]; succeeded: number; total: number } }
   | { type: 'SELECT_SLIDE'; payload: { slideNumber: number | null } }
   | { type: 'RESET' }

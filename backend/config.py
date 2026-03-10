@@ -10,6 +10,7 @@ class Settings(BaseSettings):
     backend_port: int = 8000
     log_level: str = "INFO"
     processor_url: str = "http://processor:8001"
+    callback_base_url: str = "http://backend:8000"
     data_root: Path = Path(__file__).resolve().parents[1] / "data"
     azure_ai_foundry_resource_endpoint: str = ""
     azure_openai_api_key: str = ""

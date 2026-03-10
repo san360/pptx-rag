@@ -30,6 +30,18 @@ flowchart TD
     O -->|No| Q[Local fallback search]
 ```
 
+## Three-Way Slide Triage
+
+Each slide is classified into one of three processing paths based on its content. This minimises LLM cost and rendering overhead by only invoking the model when necessary.
+
+| Path | Flag(s) | What happens | When it applies |
+|------|---------|--------------|-----------------|
+| **A — Visual heavy** | `visual_heavy=True` | Slide rendered to PNG via LibreOffice, then sent to GPT-5.1 **vision** call (image + text context) | Slide contains images, charts, or grouped shapes |
+| **B — Text-only LLM** | `needs_llm=True`, `visual_heavy=False` | Text, tables, and chart data sent to GPT-5.1 **text-only** call (no rendering) | Slide has tables, complex shapes, or other non-plain-text elements but no visual assets |
+| **C — Local only** | `needs_llm=False` | No LLM call — pure rule-based text extraction | Slide contains only plain text bodies and/or speaker notes |
+
+The classification logic lives in `processor/pptx_extractor.py`. `visual_heavy` is determined by shape heuristics (images, charts, groups); `needs_llm` is set when the slide has anything beyond simple text. Plain text-only slides take the cheapest path with no model call.
+
 ## LLM Request Shape (Slide Analysis)
 
 ```mermaid

@@ -130,7 +130,7 @@ async def upload_and_process(file: UploadFile = File(...)) -> dict:
 
 async def _run_processing(job_id: str, file_path: Path) -> None:
     """Background task: call processor with callback URL, then index."""
-    callback_url = f"http://localhost:{settings.backend_port}/api/process/{job_id}/event"
+    callback_url = f"{settings.callback_base_url}/api/process/{job_id}/event"
     try:
         processed = await processor.process(
             file_path,
@@ -139,7 +139,17 @@ async def _run_processing(job_id: str, file_path: Path) -> None:
         )
         if ai_search is not None:
             try:
-                ai_search.index_deck(processed)
+                succeeded, indexed_docs = ai_search.index_deck(processed)
+                _push_event(job_id, {
+                    "job_id": job_id,
+                    "timestamp": datetime.now(timezone.utc).isoformat(),
+                    "event": "ai_search_indexed",
+                    "data": {
+                        "documents": indexed_docs,
+                        "succeeded": succeeded,
+                        "total": len(indexed_docs),
+                    },
+                })
             except Exception:
                 logger.exception("Failed to index deck in AI Search deck_id=%s", processed.id)
 

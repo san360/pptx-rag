@@ -61,6 +61,26 @@ class ProcessingPipeline:
 
         triage_duration = int((time.perf_counter() - triage_start) * 1000)
         emitter.emit("stage_complete", {"stage": "triage", "duration_ms": triage_duration})
+        emitter.emit("stage_json", {
+            "stage": "triage",
+            "json_data": {
+                "slide_count": len(slides),
+                "classifications": [
+                    {
+                        "slide_number": s["slide_number"],
+                        "title": s["title"],
+                        "visual_heavy": s["visual_heavy"],
+                        "needs_llm": s["needs_llm"],
+                        "path": "A" if s["visual_heavy"] else ("B" if s["needs_llm"] else "C"),
+                        "classification_reasons": s.get("classification_reasons", []),
+                    }
+                    for s in slides
+                ],
+                "render_slides": render_slides,
+                "llm_slides": sorted(llm_slides),
+                "local_only_slides": local_only_slides,
+            },
+        })
 
         logger.info(
             "Processing deck file_name=%s slide_count=%s render_count=%s llm_count=%s local_only_count=%s",
@@ -95,6 +115,16 @@ class ProcessingPipeline:
 
         render_duration = int((time.perf_counter() - render_start) * 1000)
         emitter.emit("stage_complete", {"stage": "rendering", "duration_ms": render_duration})
+        emitter.emit("stage_json", {
+            "stage": "rendering",
+            "json_data": {
+                "rendered_count": len(rendered_assets),
+                "rendered_slides": {
+                    str(k): str(Path(v).relative_to(self.processed_dir.parent))
+                    for k, v in rendered_assets.items()
+                },
+            },
+        })
 
         # --- Stage 3: LLM Analysis ---
         emitter.emit("stage_start", {"stage": "llm_analysis"})
@@ -204,6 +234,20 @@ class ProcessingPipeline:
                     "risks_count": len(insight.risks),
                     "latency_ms": analysis_latency,
                 })
+                emitter.emit("slide_json", {
+                    "slide_number": slide["slide_number"],
+                    "json_data": {
+                        "slide_number": slide["slide_number"],
+                        "title": slide["title"],
+                        "summary": insight.summary,
+                        "visual_analysis": insight.summary if slide["visual_heavy"] else None,
+                        "technologies": [t for t in insight.technologies if t],
+                        "milestones": [m.model_dump(mode="json") for m in insight.milestones],
+                        "risks": [r.model_dump(mode="json") for r in insight.risks],
+                        "latency_ms": analysis_latency,
+                        "is_vision": slide["slide_number"] in rendered_assets,
+                    },
+                })
                 milestones.extend(insight.milestones)
                 risks.extend(insight.risks)
                 technologies.update(technology.lower() for technology in insight.technologies if technology)
@@ -224,6 +268,27 @@ class ProcessingPipeline:
 
         llm_duration = int((time.perf_counter() - llm_start) * 1000)
         emitter.emit("stage_complete", {"stage": "llm_analysis", "duration_ms": llm_duration})
+        emitter.emit("stage_json", {
+            "stage": "llm_analysis",
+            "json_data": {
+                "analyzed_count": len([s for s in slide_summaries if s.visual_analysis]),
+                "total_technologies": sorted(technologies),
+                "total_milestones": len(milestones),
+                "total_risks": len(risks),
+                "slide_summaries": [
+                    {
+                        "slide_number": s.slide_number,
+                        "title": s.title,
+                        "summary": s.summary[:200],
+                        "visual_analysis": (s.visual_analysis or "")[:200] or None,
+                        "needs_llm": s.needs_llm,
+                        "visual_heavy": s.visual_heavy,
+                        "assets": [a.model_dump(mode="json") for a in s.assets],
+                    }
+                    for s in slide_summaries
+                ],
+            },
+        })
 
         # --- Stage 4: Merge & Save ---
         emitter.emit("stage_start", {"stage": "merge"})
@@ -270,6 +335,14 @@ class ProcessingPipeline:
 
         merge_duration = int((time.perf_counter() - merge_start) * 1000)
         emitter.emit("stage_complete", {"stage": "merge", "duration_ms": merge_duration})
+
+        # Emit the final deck JSON (omit full_text to keep payload manageable)
+        deck_json_summary = deck.model_dump(mode="json")
+        deck_json_summary.pop("full_text", None)
+        emitter.emit("stage_json", {
+            "stage": "merge",
+            "json_data": deck_json_summary,
+        })
 
         total_duration = int((time.perf_counter() - triage_start) * 1000)
         emitter.emit("deck_complete", {

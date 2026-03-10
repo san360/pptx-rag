@@ -43,13 +43,22 @@ export function PipelineProgress({ state }: { state: DebugPaneState }) {
         {STAGES.map(stage => {
           const status = stageStatus(stage, state)
           const timing = state.stageTimings[stage]
+          const stageJson = state.stageJsonData[stage]
           const icon = status === 'complete' ? '✅' : status === 'running' ? '⏳' : '○'
           return (
             <div key={stage} className={`pipeline-stage pipeline-stage--${status}`}>
-              <span className="pipeline-stage__icon">{icon}</span>
-              <span className="pipeline-stage__name">{stageLabel(stage)}</span>
-              {timing != null && (
-                <span className="pipeline-stage__time">{(timing / 1000).toFixed(1)}s</span>
+              <div className="pipeline-stage__row">
+                <span className="pipeline-stage__icon">{icon}</span>
+                <span className="pipeline-stage__name">{stageLabel(stage)}</span>
+                {timing != null && (
+                  <span className="pipeline-stage__time">{(timing / 1000).toFixed(1)}s</span>
+                )}
+              </div>
+              {stageJson != null && (
+                <details className="stage-json-panel">
+                  <summary>View {stageLabel(stage)} JSON</summary>
+                  <pre>{JSON.stringify(stageJson as Record<string, unknown>, null, 2)}</pre>
+                </details>
               )}
             </div>
           )

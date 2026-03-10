@@ -68,6 +68,13 @@ export function SlideDetailPanel({ slide }: SlideDetailPanelProps) {
         {slide.milestonesCount > 0 && <span>Milestones: {slide.milestonesCount}</span>}
         {slide.risksCount > 0 && <span>Risks: {slide.risksCount}</span>}
       </div>
+
+      {slide.slideJson && (
+        <details className="stage-json-panel">
+          <summary>View Slide {slide.slideNumber} JSON</summary>
+          <pre>{JSON.stringify(slide.slideJson, null, 2)}</pre>
+        </details>
+      )}
     </div>
   )
 }

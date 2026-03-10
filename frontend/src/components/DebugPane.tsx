@@ -40,6 +40,14 @@ export function DebugPane({ state, open, onToggle, onSelectSlide }: DebugPanePro
               slide={state.slides.find(s => s.slideNumber === state.selectedSlide) ?? null}
             />
           )}
+          {state.aiSearchDocuments && (
+            <details className="stage-json-panel ai-search-json-panel">
+              <summary>
+                AI Search Documents ({state.aiSearchDocuments.length} docs indexed)
+              </summary>
+              <pre>{JSON.stringify(state.aiSearchDocuments, null, 2)}</pre>
+            </details>
+          )}
           {state.error && (
             <div className="debug-pane__error">Error: {state.error}</div>
           )}

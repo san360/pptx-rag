@@ -36,7 +36,7 @@ class AiSearchClient:
         self._openai_client: OpenAI | None = None
         self._token_provider = None
 
-    def index_deck(self, deck: ProcessedDeck) -> int:
+    def index_deck(self, deck: ProcessedDeck) -> tuple[int, list[dict[str, Any]]]:
         documents = self._build_slide_documents(deck)
         for document in documents:
             document["content_vector"] = self._embed_text(document["content"])
@@ -45,7 +45,13 @@ class AiSearchClient:
         results = self._get_search_client().upload_documents(documents)
         succeeded = sum(1 for result in results if result.succeeded)
         logger.info("Azure AI Search upload complete deck_id=%s succeeded=%s total=%s", deck.id, succeeded, len(documents))
-        return succeeded
+
+        # Return documents without the vector field for debug display
+        docs_without_vectors = [
+            {k: v for k, v in doc.items() if k != "content_vector"}
+            for doc in documents
+        ]
+        return succeeded, docs_without_vectors
 
     def search_projects(self, query: str, top: int = 8) -> SearchResponse:
         query = query.strip()

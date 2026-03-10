@@ -1,225 +1,262 @@
-<mxfile host="Electron" agent="Mozilla/5.0 (Windows NT 10.0) AppleWebKit/537.36 (KHTML, like Gecko) draw.io/29.5.2 Chrome/142.0.7444.265 Electron/39.6.1 Safari/537.36" version="29.5.2" pages="2">
+<mxfile host="Electron" agent="Mozilla/5.0 (Windows NT 10.0) AppleWebKit/537.36 (KHTML, like Gecko) draw.io/29.6.1 Chrome/142.0.7444.265 Electron/39.8.0 Safari/537.36" version="29.6.1" pages="2">
   <diagram id="overview-tab" name="Solution Overview">
-    <mxGraphModel dx="851" dy="702" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="2200" pageHeight="1400" math="0" shadow="0">
+    <mxGraphModel dx="1278" dy="2094" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="2200" pageHeight="1400" math="0" shadow="0">
       <root>
         <mxCell id="0" />
         <mxCell id="1" parent="0" />
-        <mxCell id="ovTitle" value="PPTX RAG on Azure: Simplified Solution Overview" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;fontSize=28;fontStyle=1;fontColor=#0f172a;" parent="1" vertex="1">
+        <mxCell id="ovTitle" value="PPTX RAG on Azure: Solution Overview" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;fontSize=28;fontStyle=1;fontColor=#0f172a;" parent="1" vertex="1">
           <mxGeometry x="40" y="20" width="800" height="40" as="geometry" />
         </mxCell>
         <mxCell id="ovSub" value="Tab 1 is the executive architecture view. Tab 2 contains the detailed data engineering pipeline." style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;fontSize=14;fontColor=#475569;" parent="1" vertex="1">
           <mxGeometry x="40" y="58" width="860" height="24" as="geometry" />
         </mxCell>
         <mxCell id="ovInput" value="Input&#xa;PPTX roadmap decks&#xa;- project summary slides&#xa;- Gantt or roadmap visuals&#xa;- milestone tables&#xa;- speaker notes" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#f8fafc;strokeColor=#64748b;strokeWidth=2;fontSize=16;fontStyle=1;align=center;verticalAlign=middle;" parent="1" vertex="1">
-          <mxGeometry x="80" y="220" width="210" height="140" as="geometry" />
+          <mxGeometry x="40" y="140" width="210" height="140" as="geometry" />
         </mxCell>
-        <mxCell id="ovStorage" value="Azure Blob Storage&#xa;raw PPTX uploads" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#fff7ed;strokeColor=#ea580c;strokeWidth=2;fontSize=16;fontStyle=1;align=center;verticalAlign=middle;" parent="1" vertex="1">
-          <mxGeometry x="360" y="245" width="190" height="90" as="geometry" />
+        <mxCell id="ovFrontend" value="React / Vite Frontend&#xa;on Azure Container Apps&#xa;upload, search, dashboard&#xa;nginx reverse proxy to API" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#eff6ff;strokeColor=#1d4ed8;strokeWidth=2;fontSize=16;fontStyle=1;align=center;verticalAlign=middle;" parent="1" vertex="1">
+          <mxGeometry x="320" y="150" width="230" height="120" as="geometry" />
         </mxCell>
-        <mxCell id="ovPipeline" value="Data Engineering Pipeline&#xa;Azure Function orchestrates&#xa;- custom PPTX extraction library&#xa;- python-pptx triage&#xa;- selective LibreOffice rendering fallback&#xa;- GPT-4o / GPT-5 extraction and structuring" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#fff7ed;strokeColor=#ea580c;strokeWidth=2;fontSize=16;fontStyle=1;align=left;verticalAlign=middle;spacingLeft=12;" parent="1" vertex="1">
-          <mxGeometry x="620" y="195" width="300" height="190" as="geometry" />
+        <mxCell id="ovBackend" value="Backend API (FastAPI)&#xa;on Azure Container Apps&#xa;- upload and search endpoints&#xa;- AI Search hybrid query&#xa;- LLM answer generation&#xa;- embedding + index push" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#eff6ff;strokeColor=#1d4ed8;strokeWidth=2;fontSize=16;fontStyle=1;align=left;verticalAlign=middle;spacingLeft=12;" parent="1" vertex="1">
+          <mxGeometry x="620" y="130" width="280" height="160" as="geometry" />
         </mxCell>
-        <mxCell id="ovOutput" value="Structured Output&#xa;JSON per deck&#xa;- project metadata&#xa;- phases and milestones&#xa;- dependencies and risks&#xa;- slide summaries&#xa;- search summary text" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#fff7ed;strokeColor=#ea580c;strokeWidth=2;fontSize=16;fontStyle=1;align=center;verticalAlign=middle;" parent="1" vertex="1">
-          <mxGeometry x="990" y="220" width="220" height="140" as="geometry" />
+        <mxCell id="ovStorage" value="Azure Files Share (SMB)&#xa;shared data volume&#xa;uploads / processed / assets" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#fff7ed;strokeColor=#ea580c;strokeWidth=2;fontSize=16;fontStyle=1;align=center;verticalAlign=middle;" parent="1" vertex="1">
+          <mxGeometry x="120" y="740" width="230" height="100" as="geometry" />
         </mxCell>
-        <mxCell id="ovSearch" value="Azure AI Search&#xa;hybrid index over structured project data" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#eff6ff;strokeColor=#1d4ed8;strokeWidth=2;fontSize=16;fontStyle=1;align=center;verticalAlign=middle;" parent="1" vertex="1">
-          <mxGeometry x="1280" y="245" width="220" height="90" as="geometry" />
+        <mxCell id="ovProcessor" value="Processor Service (FastAPI)&#xa;on Azure Container Apps&#xa;- PptxExtractor (python-pptx)&#xa;- SlideRenderer (LibreOffice)&#xa;- LLMEnricher (GPT-4o-mini)&#xa;- deck metadata extraction" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#fff7ed;strokeColor=#ea580c;strokeWidth=2;fontSize=16;fontStyle=1;align=left;verticalAlign=middle;spacingLeft=12;" parent="1" vertex="1">
+          <mxGeometry x="390" y="520" width="300" height="160" as="geometry" />
         </mxCell>
-        <mxCell id="ovAgent" value="Azure AI Foundry Agent&#xa;AI Search tool + reasoning" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#eff6ff;strokeColor=#1d4ed8;strokeWidth=2;fontSize=16;fontStyle=1;align=center;verticalAlign=middle;" parent="1" vertex="1">
-          <mxGeometry x="620" y="520" width="240" height="90" as="geometry" />
+        <mxCell id="ovOutput" value="Structured Output&#xa;JSON per deck on shared volume&#xa;- project metadata&#xa;- technologies&#xa;- milestones and risks&#xa;- slide summaries&#xa;- full extracted text" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#fff7ed;strokeColor=#ea580c;strokeWidth=2;fontSize=16;fontStyle=1;align=center;verticalAlign=middle;" parent="1" vertex="1">
+          <mxGeometry x="970" y="-110" width="280" height="190" as="geometry" />
         </mxCell>
-        <mxCell id="ovApp" value="Streamlit App on Azure Container Apps&#xa;chat, upload, dashboard" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#eff6ff;strokeColor=#1d4ed8;strokeWidth=2;fontSize=16;fontStyle=1;align=center;verticalAlign=middle;" parent="1" vertex="1">
-          <mxGeometry x="930" y="520" width="240" height="90" as="geometry" />
+        <mxCell id="ovSearch" value="Azure AI Search&#xa;hybrid index (semantic + vector)&#xa;text-embedding-3-small vectors" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#eff6ff;strokeColor=#1d4ed8;strokeWidth=2;fontSize=16;fontStyle=1;align=center;verticalAlign=middle;" parent="1" vertex="1">
+          <mxGeometry x="1490" y="60" width="250" height="100" as="geometry" />
+        </mxCell>
+        <mxCell id="ovOpenAI" value="Azure OpenAI&#xa;gpt-4o-mini (chat and vision)&#xa;text-embedding-3-small" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#eff6ff;strokeColor=#1d4ed8;strokeWidth=2;fontSize=16;fontStyle=1;align=center;verticalAlign=middle;" parent="1" vertex="1">
+          <mxGeometry x="1300" y="430" width="250" height="100" as="geometry" />
         </mxCell>
         <mxCell id="ovUsers" value="Users&#xa;PMO, delivery leads, engineering managers" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#f8fafc;strokeColor=#64748b;strokeWidth=2;fontSize=16;fontStyle=1;align=center;verticalAlign=middle;" parent="1" vertex="1">
-          <mxGeometry x="1240" y="520" width="240" height="90" as="geometry" />
+          <mxGeometry x="10" y="300" width="240" height="90" as="geometry" />
         </mxCell>
-        <mxCell id="ovInfra" value="Provisioning&#xa;azd up + Bicep modules&#xa;Storage, Function App, OpenAI, AI Search, Foundry, Container Apps, ACR, monitoring, RBAC" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ecfdf5;strokeColor=#059669;strokeWidth=2;fontSize=16;fontStyle=1;align=left;verticalAlign=middle;spacingLeft=12;" parent="1" vertex="1">
-          <mxGeometry x="620" y="700" width="510" height="120" as="geometry" />
+        <mxCell id="ovInfra" value="Provisioning&#xa;azd up + Bicep modules&#xa;Container Apps Environment, ACR, Azure OpenAI, AI Search, Azure Files, Log Analytics, App Insights, managed identities, RBAC" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ecfdf5;strokeColor=#059669;strokeWidth=2;fontSize=16;fontStyle=1;align=left;verticalAlign=middle;spacingLeft=12;" parent="1" vertex="1">
+          <mxGeometry x="550" y="780" width="560" height="100" as="geometry" />
         </mxCell>
-        <mxCell id="oe1" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;strokeColor=#475569;strokeWidth=2;" parent="1" source="ovInput" target="ovStorage" edge="1">
+        <mxCell id="oe1" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;strokeColor=#475569;strokeWidth=2;" parent="1" source="ovInput" target="ovFrontend" edge="1">
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
-        <mxCell id="oe2" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;strokeColor=#ea580c;strokeWidth=2;" parent="1" source="ovStorage" target="ovPipeline" edge="1">
+        <mxCell id="oe2" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;strokeColor=#1d4ed8;strokeWidth=2;" parent="1" source="ovFrontend" target="ovBackend" edge="1">
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
-        <mxCell id="oe3" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;strokeColor=#ea580c;strokeWidth=2;" parent="1" source="ovPipeline" target="ovOutput" edge="1">
+        <mxCell id="oe3" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;strokeColor=#ea580c;strokeWidth=2;" parent="1" source="ovBackend" target="ovProcessor" edge="1">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="760" y="450" />
+              <mxPoint x="630" y="450" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="oe3b" value="HTTP POST /process" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;strokeColor=#ea580c;strokeWidth=2;dashed=1;fontSize=12;fontColor=#475569;exitX=0.154;exitY=1.006;exitDx=0;exitDy=0;exitPerimeter=0;" parent="1" source="ovBackend" target="ovProcessor" edge="1">
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
-        <mxCell id="oe4" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;strokeColor=#1d4ed8;strokeWidth=2;" parent="1" source="ovOutput" target="ovSearch" edge="1">
+        <mxCell id="oe4" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;strokeColor=#ea580c;strokeWidth=2;" parent="1" source="ovProcessor" target="ovOutput" edge="1">
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
-        <mxCell id="oe5" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;strokeColor=#1d4ed8;strokeWidth=2;" parent="1" source="ovSearch" target="ovAgent" edge="1">
+        <mxCell id="oe5" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;strokeColor=#1d4ed8;strokeWidth=2;" parent="1" source="ovBackend" target="ovSearch" edge="1">
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
-        <mxCell id="oe6" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;strokeColor=#1d4ed8;strokeWidth=2;" parent="1" source="ovAgent" target="ovApp" edge="1">
+        <mxCell id="oe6" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;strokeColor=#1d4ed8;strokeWidth=2;exitX=1;exitY=0.25;exitDx=0;exitDy=0;" parent="1" source="ovProcessor" target="ovOpenAI" edge="1">
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
-        <mxCell id="oe7" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;strokeColor=#1d4ed8;strokeWidth=2;" parent="1" source="ovApp" target="ovUsers" edge="1">
+        <mxCell id="oe6b" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;strokeColor=#1d4ed8;strokeWidth=2;exitX=1;exitY=0.75;exitDx=0;exitDy=0;" parent="1" source="ovBackend" target="ovOpenAI" edge="1">
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
-        <mxCell id="oe8" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;strokeColor=#059669;strokeWidth=2;dashed=1;" parent="1" source="ovInfra" target="ovStorage" edge="1">
+        <mxCell id="oe7" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;strokeColor=#475569;strokeWidth=2;" parent="1" source="ovUsers" target="ovFrontend" edge="1">
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
-        <mxCell id="oe9" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;strokeColor=#059669;strokeWidth=2;dashed=1;" parent="1" source="ovInfra" target="ovPipeline" edge="1">
+        <mxCell id="oe8" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;strokeColor=#ea580c;strokeWidth=2;dashed=1;" parent="1" source="ovProcessor" target="ovStorage" edge="1">
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
-        <mxCell id="oe10" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;strokeColor=#059669;strokeWidth=2;dashed=1;" parent="1" source="ovInfra" target="ovSearch" edge="1">
+        <mxCell id="oe9" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;strokeColor=#ea580c;strokeWidth=2;dashed=1;entryX=0.25;entryY=0;entryDx=0;entryDy=0;exitX=0.25;exitY=1;exitDx=0;exitDy=0;" parent="1" source="ovBackend" target="ovStorage" edge="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="800" y="300" as="sourcePoint" />
+            <Array as="points">
+              <mxPoint x="690" y="370" />
+              <mxPoint x="280" y="370" />
+              <mxPoint x="280" y="570" />
+              <mxPoint x="178" y="570" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="oe10" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;strokeColor=#059669;strokeWidth=2;dashed=1;entryX=0.75;entryY=1;entryDx=0;entryDy=0;" parent="1" source="ovInfra" target="ovBackend" edge="1">
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
-        <mxCell id="oe11" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;strokeColor=#059669;strokeWidth=2;dashed=1;" parent="1" source="ovInfra" target="ovApp" edge="1">
+        <mxCell id="oe11" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;strokeColor=#059669;strokeWidth=2;dashed=1;" parent="1" source="ovInfra" target="ovProcessor" edge="1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="oe12" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;strokeColor=#059669;strokeWidth=2;dashed=1;" parent="1" source="ovInfra" target="ovSearch" edge="1">
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
       </root>
     </mxGraphModel>
   </diagram>
   <diagram id="data-eng-tab" name="Data Engineering Pipeline">
-    <mxGraphModel dx="2691" dy="3001" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="2600" pageHeight="1800" math="0" shadow="0">
+    <mxGraphModel dx="4265" dy="2761" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="2600" pageHeight="1800" math="0" shadow="0">
       <root>
         <mxCell id="0" />
         <mxCell id="1" parent="0" />
         <mxCell id="deTitle" parent="1" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;fontSize=28;fontStyle=1;fontColor=#0f172a;" value="PPTX RAG: Detailed Data Engineering Pipeline" vertex="1">
-          <mxGeometry height="40" width="780" x="40" y="-124" as="geometry" />
+          <mxGeometry height="40" width="780" x="40" y="-170" as="geometry" />
         </mxCell>
         <mxCell id="deSub" parent="1" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;fontSize=14;fontColor=#475569;" value="Each stage shows what happens, why it exists, and the key input/output contract for the pipeline." vertex="1">
-          <mxGeometry height="24" width="920" x="40" y="-86" as="geometry" />
+          <mxGeometry height="24" width="920" x="40" y="-132" as="geometry" />
         </mxCell>
-        <mxCell id="deLane1" parent="1" style="rounded=1;whiteSpace=wrap;html=1;strokeColor=#64748b;fillColor=#f8fafc;strokeWidth=2;fontSize=18;fontStyle=1;align=left;verticalAlign=top;spacingTop=12;fontColor=#334155;" value="Input and Orchestration" vertex="1">
-          <mxGeometry height="220" width="2470" x="40" y="-50" as="geometry" />
+        <mxCell id="deLane1" parent="1" style="rounded=1;whiteSpace=wrap;html=1;strokeColor=#64748b;fillColor=#f8fafc;strokeWidth=2;fontSize=18;fontStyle=1;align=left;verticalAlign=top;spacingTop=12;fontColor=#334155;" value="Input, Upload, and Orchestration" vertex="1">
+          <mxGeometry height="220" width="2470" x="40" y="-96" as="geometry" />
         </mxCell>
-        <mxCell id="deLane2" parent="1" style="rounded=1;whiteSpace=wrap;html=1;strokeColor=#c2410c;fillColor=#fff7ed;strokeWidth=2;fontSize=18;fontStyle=1;align=left;verticalAlign=top;spacingTop=12;fontColor=#7c2d12;" value="Stage 1: Programmatic Extraction and Triage" vertex="1">
-          <mxGeometry height="304" width="2470" x="40" y="226" as="geometry" />
+        <mxCell id="deLane2" parent="1" style="rounded=1;whiteSpace=wrap;html=1;strokeColor=#c2410c;fillColor=#fff7ed;strokeWidth=2;fontSize=18;fontStyle=1;align=left;verticalAlign=top;spacingTop=12;fontColor=#7c2d12;" value="Stage 1: Programmatic Extraction and Three-Way Triage" vertex="1">
+          <mxGeometry height="394" width="2470" x="40" y="226" as="geometry" />
         </mxCell>
-        <mxCell id="deLane3" parent="1" style="rounded=1;whiteSpace=wrap;html=1;strokeColor=#c2410c;fillColor=#fff7ed;strokeWidth=2;fontSize=18;fontStyle=1;align=left;verticalAlign=top;spacingTop=12;fontColor=#7c2d12;" value="Stage 2 and 3: Selective Rendering and LLM Visual Understanding" vertex="1">
-          <mxGeometry height="431" width="2470" x="40" y="609" as="geometry" />
+        <mxCell id="deLane3" parent="1" style="rounded=1;whiteSpace=wrap;html=1;strokeColor=#c2410c;fillColor=#fff7ed;strokeWidth=2;fontSize=18;fontStyle=1;align=left;verticalAlign=top;spacingTop=12;fontColor=#7c2d12;" value="Stage 2 and 3: Selective Rendering, Vision LLM, and Text-Only LLM Analysis" vertex="1">
+          <mxGeometry height="431" width="2470" x="40" y="660" as="geometry" />
         </mxCell>
-        <mxCell id="deLane4" parent="1" style="rounded=1;whiteSpace=wrap;html=1;strokeColor=#c2410c;fillColor=#fff7ed;strokeWidth=2;fontSize=18;fontStyle=1;align=left;verticalAlign=top;spacingTop=12;fontColor=#7c2d12;" value="Stage 4 and 5: Structuring, Embedding, and Indexing" vertex="1">
-          <mxGeometry height="390" width="2470" x="40" y="1133" as="geometry" />
+        <mxCell id="deLane4" parent="1" style="rounded=1;whiteSpace=wrap;html=1;strokeColor=#c2410c;fillColor=#fff7ed;strokeWidth=2;fontSize=18;fontStyle=1;align=left;verticalAlign=top;spacingTop=12;fontColor=#7c2d12;" value="Stage 4: Structuring, Deck Metadata, and JSON Output (Processor)" vertex="1">
+          <mxGeometry height="377" width="2470" x="40" y="1144" as="geometry" />
+        </mxCell>
+        <mxCell id="deLane4b" parent="1" style="rounded=1;whiteSpace=wrap;html=1;strokeColor=#1d4ed8;fillColor=#eff6ff;strokeWidth=2;fontSize=18;fontStyle=1;align=left;verticalAlign=top;spacingTop=12;fontColor=#1e3a8a;" value="Stage 5: Embedding and Indexing (Backend API)" vertex="1">
+          <mxGeometry height="190" width="2470" x="40" y="1644" as="geometry" />
         </mxCell>
         <mxCell id="deLane5" parent="1" style="rounded=1;whiteSpace=wrap;html=1;strokeColor=#1d4ed8;fillColor=#eff6ff;strokeWidth=2;fontSize=18;fontStyle=1;align=left;verticalAlign=top;spacingTop=12;fontColor=#1e3a8a;" value="Outputs and Downstream Consumers" vertex="1">
-          <mxGeometry height="190" width="2470" x="40" y="1604" as="geometry" />
+          <mxGeometry height="190" width="2470" x="40" y="1952" as="geometry" />
         </mxCell>
         <mxCell id="inPptx" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#64748b;strokeWidth=2;fontSize=15;fontStyle=1;align=left;verticalAlign=middle;spacingLeft=12;" value="Input: PPTX Deck&#xa;- title slides&#xa;- project status slides&#xa;- Gantt or roadmap visuals&#xa;- milestone tables&#xa;- speaker notes" vertex="1">
-          <mxGeometry height="134" width="270" x="70" y="1" as="geometry" />
+          <mxGeometry height="134" width="270" x="70" y="-45" as="geometry" />
         </mxCell>
-        <mxCell id="inStorage" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#64748b;strokeWidth=2;fontSize=15;fontStyle=1;align=center;verticalAlign=middle;" value="Azure Blob Storage&#xa;raw upload container" vertex="1">
-          <mxGeometry height="65" width="210" x="410" y="31" as="geometry" />
+        <mxCell id="inFrontend" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#64748b;strokeWidth=2;fontSize=15;fontStyle=1;align=center;verticalAlign=middle;" value="React / Vite Frontend&#xa;user uploads PPTX via browser" vertex="1">
+          <mxGeometry height="65" width="230" x="400" y="-15" as="geometry" />
         </mxCell>
-        <mxCell id="inTrigger" parent="1" style="rhombus;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#64748b;strokeWidth=2;fontSize=14;fontStyle=1;" value="Trigger&#xa;Blob-created event" vertex="1">
-          <mxGeometry height="116" width="150" x="690" y="5.5" as="geometry" />
+        <mxCell id="inBackend" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#64748b;strokeWidth=2;fontSize=15;fontStyle=1;align=center;verticalAlign=middle;" value="Backend API (FastAPI)&#xa;POST /api/process/upload&#xa;saves file to shared volume" vertex="1">
+          <mxGeometry height="85" width="250" x="700" y="-25" as="geometry" />
         </mxCell>
-        <mxCell id="inFunction" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#64748b;strokeWidth=2;fontSize=15;fontStyle=1;align=center;verticalAlign=middle;" value="Azure Function Orchestrator&#xa;coordinates the whole pipeline" vertex="1">
-          <mxGeometry height="85" width="250" x="910" y="21" as="geometry" />
+        <mxCell id="inProcessor" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#64748b;strokeWidth=2;fontSize=15;fontStyle=1;align=center;verticalAlign=middle;" value="Processor Service (FastAPI)&#xa;POST /process&#xa;runs ProcessingPipeline" vertex="1">
+          <mxGeometry height="85" width="250" x="1020" y="-25" as="geometry" />
         </mxCell>
-        <mxCell id="inWhy" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#f8fafc;strokeColor=#94a3b8;strokeWidth=1;fontSize=14;align=left;verticalAlign=middle;spacingLeft=12;" value="Why orchestration exists&#xa;- event-driven ingestion at scale&#xa;- retries and logging&#xa;- isolates ingestion from chat app runtime" vertex="1">
-          <mxGeometry height="117" width="390" x="1230" y="13" as="geometry" />
+        <mxCell id="inWhy" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#f8fafc;strokeColor=#94a3b8;strokeWidth=1;fontSize=14;align=left;verticalAlign=middle;spacingLeft=12;" value="Why separate Processor service&#xa;- isolates heavy processing (LibreOffice, LLM calls) from API traffic&#xa;- independent scaling on Container Apps&#xa;- both services share Azure Files SMB volume for data" vertex="1">
+          <mxGeometry height="117" width="430" x="1340" y="-40" as="geometry" />
         </mxCell>
-        <mxCell id="libCustom" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#c2410c;strokeWidth=2;fontSize=15;fontStyle=1;align=left;verticalAlign=middle;spacingLeft=12;" value="Custom PPTX Extraction Library&#xa;project-specific Python package&#xa;- slide classifier&#xa;- shape heuristics&#xa;- table normalization&#xa;- roadmap entity helpers" vertex="1">
-          <mxGeometry height="140" width="280" x="180" y="291" as="geometry" />
+        <mxCell id="libExtractor" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#c2410c;strokeWidth=2;fontSize=15;fontStyle=1;align=left;verticalAlign=middle;spacingLeft=12;" value="PptxExtractor class&#xa;uses python-pptx library&#xa;- slide classifier (visual_heavy, needs_llm)&#xa;- shape heuristics (images, charts, groups)&#xa;- table normalization&#xa;- chart metadata extraction&#xa;- speaker notes extraction" vertex="1">
+          <mxGeometry height="160" width="300" x="120" y="300" as="geometry" />
         </mxCell>
-        <mxCell id="libPythonPptx" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#c2410c;strokeWidth=2;fontSize=15;fontStyle=1;align=left;verticalAlign=middle;spacingLeft=12;" value="python-pptx&#xa;XML-level extraction&#xa;- text boxes&#xa;- placeholders&#xa;- tables&#xa;- chart metadata&#xa;- notes&#xa;- images as embedded assets" vertex="1">
-          <mxGeometry height="160" width="280" x="540" y="281" as="geometry" />
+        <mxCell id="triageOutput" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#c2410c;strokeWidth=2;fontSize=15;fontStyle=1;align=left;verticalAlign=middle;spacingLeft=12;" value="Intermediate Output A&#xa;Per-slide structured extraction&#xa;- slide text and title&#xa;- table rows (list of lists)&#xa;- chart series and categories&#xa;- speaker notes&#xa;- shape type inventory&#xa;- visual_heavy flag&#xa;- needs_llm flag" vertex="1">
+          <mxGeometry height="175" width="290" x="500" y="285" as="geometry" />
         </mxCell>
-        <mxCell id="triageOutput" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#c2410c;strokeWidth=2;fontSize=15;fontStyle=1;align=left;verticalAlign=middle;spacingLeft=12;" value="Intermediate Output A&#xa;Per-slide structured extraction&#xa;- slide text&#xa;- table markdown&#xa;- chart series and categories&#xa;- notes&#xa;- shape inventory" vertex="1">
-          <mxGeometry height="150" width="290" x="900" y="286" as="geometry" />
+        <mxCell id="triageDecision" parent="1" style="rhombus;whiteSpace=wrap;html=1;fillColor=#ffedd5;strokeColor=#c2410c;strokeWidth=2;fontSize=14;fontStyle=1;" value="Three-way&#xa;triage" vertex="1">
+          <mxGeometry height="110" width="140" x="870" y="310" as="geometry" />
         </mxCell>
-        <mxCell id="triageDecision" parent="1" style="rhombus;whiteSpace=wrap;html=1;fillColor=#ffedd5;strokeColor=#c2410c;strokeWidth=2;fontSize=15;fontStyle=1;" value="Visual-heavy slide?" vertex="1">
-          <mxGeometry height="110" width="170" x="1245" y="261" as="geometry" />
+        <mxCell id="triageWhy" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#fef2f2;strokeColor=#f59e0b;strokeWidth=1;fontSize=14;align=left;verticalAlign=middle;spacingLeft=12;" value="Why three-way triage&#xa;- visual_heavy: images/charts/groups need rendered PNG + vision LLM&#xa;- needs_llm (not visual_heavy): tables/shapes need text-only LLM&#xa;- local only: plain-text slides need no LLM, cheapest path&#xa;- avoids unnecessary model calls and rendering overhead" vertex="1">
+          <mxGeometry height="130" width="450" x="1890" y="261" as="geometry" />
         </mxCell>
-        <mxCell id="triageWhy" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#fef2f2;strokeColor=#f59e0b;strokeWidth=1;fontSize=14;align=left;verticalAlign=middle;spacingLeft=12;" value="Why this stage exists&#xa;- cheapest extraction first&#xa;- avoids unnecessary model calls&#xa;- gets exact table and chart data where available&#xa;- identifies when visual interpretation is actually needed" vertex="1">
-          <mxGeometry height="165" width="450" x="1780" y="261" as="geometry" />
+        <mxCell id="triageLocalOnly" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ecfdf5;strokeColor=#059669;strokeWidth=2;fontSize=14;align=center;verticalAlign=middle;" value="Path C: Local only&#xa;plain text extraction&#xa;no LLM call needed" vertex="1">
+          <mxGeometry height="70" width="200" x="1060" y="420" as="geometry" />
         </mxCell>
-        <mxCell id="triageNo" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#c2410c;strokeWidth=2;fontSize=14;align=center;verticalAlign=middle;" value="No branch&#xa;use structured extraction only" vertex="1">
-          <mxGeometry height="60" width="180" x="1520" y="286" as="geometry" />
+        <mxCell id="triageTextLLM" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#c2410c;strokeWidth=2;fontSize=14;align=center;verticalAlign=middle;" value="Path B: needs_llm only&#xa;send to text-only LLM analysis" vertex="1">
+          <mxGeometry height="60" width="220" x="1430" y="261" as="geometry" />
         </mxCell>
-        <mxCell id="triageYes" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#c2410c;strokeWidth=2;fontSize=14;align=center;verticalAlign=middle;" value="Yes branch&#xa;send slide to rendering fallback" vertex="1">
-          <mxGeometry height="60" width="220" x="1310" y="431" as="geometry" />
+        <mxCell id="triageVisual" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#c2410c;strokeWidth=2;fontSize=14;align=center;verticalAlign=middle;" value="Path A: visual_heavy&#xa;render slide + vision LLM analysis" vertex="1">
+          <mxGeometry height="60" width="230" x="1390" y="470" as="geometry" />
         </mxCell>
-        <mxCell id="renderComp" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#c2410c;strokeWidth=2;fontSize=15;fontStyle=1;align=left;verticalAlign=middle;spacingLeft=12;" value="LibreOffice Renderer&#xa;fallback component for slide image creation&#xa;used because python-pptx does not render full slides" vertex="1">
-          <mxGeometry height="120" width="300" x="1450" y="674" as="geometry" />
+        <mxCell id="renderComp" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#c2410c;strokeWidth=2;fontSize=15;fontStyle=1;align=left;verticalAlign=middle;spacingLeft=12;" value="SlideRenderer class&#xa;LibreOffice headless converts PPTX to PDF&#xa;pdf2image extracts per-slide PNG at 180 DPI" vertex="1">
+          <mxGeometry height="120" width="320" x="100" y="730" as="geometry" />
         </mxCell>
-        <mxCell id="renderOutput" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#c2410c;strokeWidth=2;fontSize=15;fontStyle=1;align=center;verticalAlign=middle;" value="Intermediate Output B&#xa;Flagged slide images&#xa;PNG or JPEG per selected slide" vertex="1">
-          <mxGeometry height="90" width="220" x="1800" y="689" as="geometry" />
+        <mxCell id="renderOutput" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#c2410c;strokeWidth=2;fontSize=15;fontStyle=1;align=center;verticalAlign=middle;" value="Intermediate Output B&#xa;Rendered slide PNGs&#xa;saved to assets directory" vertex="1">
+          <mxGeometry height="90" width="220" x="500" y="745" as="geometry" />
         </mxCell>
-        <mxCell id="gptVision" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#c2410c;strokeWidth=2;fontSize=15;fontStyle=1;align=left;verticalAlign=middle;spacingLeft=12;" value="GPT Model&#xa;Azure OpenAI GPT-4o or GPT-5&#xa;Vision prompt receives&#xa;- slide image&#xa;- extracted text context&#xa;- schema instructions" vertex="1">
-          <mxGeometry height="150" width="250" x="2070" y="659" as="geometry" />
+        <mxCell id="gptVision" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#c2410c;strokeWidth=2;fontSize=15;fontStyle=1;align=left;verticalAlign=middle;spacingLeft=12;" value="LLMEnricher.analyze_slide()&#xa;Azure OpenAI GPT-4o-mini&#xa;Vision prompt receives&#xa;- slide PNG image (base64)&#xa;- extracted text context&#xa;- speaker notes&#xa;- chart and table data&#xa;- structured JSON schema" vertex="1">
+          <mxGeometry height="170" width="270" x="910" y="680" as="geometry" />
         </mxCell>
-        <mxCell id="visionOut" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#c2410c;strokeWidth=2;fontSize=15;fontStyle=1;align=left;verticalAlign=middle;spacingLeft=12;" value="Intermediate Output C&#xa;Visual extraction JSON&#xa;- timeline bars interpreted&#xa;- milestones with dates&#xa;- owners and status&#xa;- dependencies and callouts" vertex="1">
-          <mxGeometry height="140" width="260" x="2070" y="850" as="geometry" />
+        <mxCell id="gptTextOnly" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#c2410c;strokeWidth=2;fontSize=15;fontStyle=1;align=left;verticalAlign=middle;spacingLeft=12;" value="LLMEnricher.analyze_slide_text_only()&#xa;Azure OpenAI GPT-4o-mini&#xa;Text-only prompt receives&#xa;- extracted text context&#xa;- speaker notes&#xa;- chart and table data&#xa;- structured JSON schema" vertex="1">
+          <mxGeometry height="165" width="380" x="1580" y="715" as="geometry" />
         </mxCell>
-        <mxCell id="visionWhy" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#fef2f2;strokeColor=#f59e0b;strokeWidth=1;fontSize=14;align=left;verticalAlign=middle;spacingLeft=12;" value="Why this stage exists&#xa;- roadmap meaning is often encoded visually&#xa;- grouped shapes and pseudo-Gantt bars are not enough by XML alone&#xa;- model interprets the slide as humans read it" vertex="1">
-          <mxGeometry height="80" width="560" x="1450" y="809" as="geometry" />
+        <mxCell id="visionOut" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#c2410c;strokeWidth=2;fontSize=15;fontStyle=1;align=left;verticalAlign=middle;spacingLeft=12;" value="Intermediate Output C&#xa;VisualInsight JSON&#xa;- summary text&#xa;- milestones with dates, owners, status&#xa;- risks with severity&#xa;- technologies detected" vertex="1">
+          <mxGeometry height="130" width="270" x="790" y="930" as="geometry" />
         </mxCell>
-        <mxCell id="mergeComp" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#c2410c;strokeWidth=2;fontSize=15;fontStyle=1;align=left;verticalAlign=middle;spacingLeft=12;" value="Structuring Component&#xa;custom schema merger&#xa;plus GPT consolidation pass" vertex="1">
-          <mxGeometry height="110" width="260" x="1340" y="1229" as="geometry" />
+        <mxCell id="visionWhy" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#fef2f2;strokeColor=#f59e0b;strokeWidth=1;fontSize=14;align=left;verticalAlign=middle;spacingLeft=12;" value="Why this stage exists&#xa;- roadmap meaning is often encoded visually in grouped shapes&#xa;- model interprets the slide as humans read it&#xa;- text-only path handles structurally complex slides without rendering" vertex="1">
+          <mxGeometry height="80" width="540" x="1450" y="930" as="geometry" />
         </mxCell>
-        <mxCell id="mergeInput" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#c2410c;strokeWidth=2;fontSize=15;align=left;verticalAlign=middle;spacingLeft=12;" value="Inputs to merge step&#xa;- Intermediate Output A&#xa;- Intermediate Output C when present&#xa;- source file metadata" vertex="1">
-          <mxGeometry height="120" width="340" x="940" y="1219" as="geometry" />
+        <mxCell id="mergeComp" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#c2410c;strokeWidth=2;fontSize=15;fontStyle=1;align=left;verticalAlign=middle;spacingLeft=12;" value="Structuring in ProcessingPipeline&#xa;- merges extraction + LLM insights per slide&#xa;- builds SlideSummary objects&#xa;- extracts milestones from tables&#xa;- deduplicates milestones and risks" vertex="1">
+          <mxGeometry height="130" width="310" x="100" y="1221" as="geometry" />
         </mxCell>
-        <mxCell id="jsonSchema" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#c2410c;strokeWidth=2;fontSize=15;fontStyle=1;align=left;verticalAlign=middle;spacingLeft=12;" value="&lt;font style=&quot;font-size: 14px;&quot;&gt;Structured Output Contract&lt;br&gt;One JSON document per deck&lt;br&gt;{&lt;br&gt;  project_name,&lt;br&gt;  project_status,&lt;br&gt;  project_summary,&lt;br&gt;  phases[],&lt;br&gt;  milestones[],&lt;br&gt;  risks[],&lt;br&gt;  resources[],&lt;br&gt;  slide_summaries[],&lt;br&gt;  full_text,&lt;br&gt;  extraction_confidence&lt;br&gt;}&lt;/font&gt;" vertex="1">
-          <mxGeometry height="290" width="320" x="1650" y="1139" as="geometry" />
+        <mxCell id="deckMetadata" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#c2410c;strokeWidth=2;fontSize=15;fontStyle=1;align=left;verticalAlign=middle;spacingLeft=12;" value="LLMEnricher.extract_deck_metadata()&#xa;summary GPT call for&#xa;- project_status (on-track/watch/at-risk)&#xa;- technologies list" vertex="1">
+          <mxGeometry height="110" width="310" x="470" y="1231" as="geometry" />
         </mxCell>
-        <mxCell id="embedComp" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#c2410c;strokeWidth=2;fontSize=15;fontStyle=1;align=center;verticalAlign=middle;" value="Embedding Generation&#xa;text-embedding model over summary fields" vertex="1">
-          <mxGeometry height="110" width="190" x="2000" y="1229" as="geometry" />
+        <mxCell id="jsonSchema" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#c2410c;strokeWidth=2;fontSize=15;fontStyle=1;align=left;verticalAlign=middle;spacingLeft=12;" value="&lt;font style=&quot;font-size: 14px;&quot;&gt;ProcessedDeck JSON (saved to shared volume)&lt;br&gt;{&lt;br&gt;  id, file_name, source_path,&lt;br&gt;  project_name,&lt;br&gt;  project_status,&lt;br&gt;  current_phase,&lt;br&gt;  project_summary,&lt;br&gt;  technologies[],&lt;br&gt;  milestones[],&lt;br&gt;  risks[],&lt;br&gt;  slide_summaries[],&lt;br&gt;  full_text&lt;br&gt;}&lt;/font&gt;" vertex="1">
+          <mxGeometry height="280" width="330" x="860" y="1171" as="geometry" />
         </mxCell>
-        <mxCell id="indexComp" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#c2410c;strokeWidth=2;fontSize=15;fontStyle=1;align=left;verticalAlign=middle;spacingLeft=12;" value="Azure AI Search Index Push&#xa;maps JSON into searchable, filterable, facetable fields" vertex="1">
-          <mxGeometry height="120" width="240" x="2230" y="1224" as="geometry" />
+        <mxCell id="stage4Why" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#fef2f2;strokeColor=#f59e0b;strokeWidth=1;fontSize=14;align=left;verticalAlign=middle;spacingLeft=12;" value="Why this stage exists&#xa;- normalizes mixed slide evidence into one JSON document per deck&#xa;- keeps structure for filtering and comparisons&#xa;- processor returns the result to backend via HTTP" vertex="1">
+          <mxGeometry height="80" width="460" x="1240" y="1361" as="geometry" />
         </mxCell>
-        <mxCell id="stage45Why" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#fef2f2;strokeColor=#f59e0b;strokeWidth=1;fontSize=14;align=left;verticalAlign=middle;spacingLeft=12;" value="Why these stages exist&#xa;- normalize mixed slide evidence into one retrieval unit&#xa;- keep structure for filtering and comparisons&#xa;- generate vectors for semantic retrieval without relying on chunking" vertex="1">
-          <mxGeometry height="80" width="520" x="1760" y="1433" as="geometry" />
+        <mxCell id="embedComp" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#1d4ed8;strokeWidth=2;fontSize=15;fontStyle=1;align=left;verticalAlign=middle;spacingLeft=12;" value="Backend AiSearchClient.index_deck()&#xa;- builds one document per slide&#xa;- embeds content with text-embedding-3-small&#xa;- uploads to Azure AI Search" vertex="1">
+          <mxGeometry height="120" width="360" x="100" y="1699" as="geometry" />
         </mxCell>
-        <mxCell id="outJsonStore" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#1d4ed8;strokeWidth=2;fontSize=15;fontStyle=1;align=left;verticalAlign=middle;spacingLeft=12;" value="Blob Storage processed container&#xa;stores raw extraction JSON and audit artifacts" vertex="1">
-          <mxGeometry height="80" width="320" x="90" y="1659" as="geometry" />
+        <mxCell id="indexComp" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#1d4ed8;strokeWidth=2;fontSize=15;fontStyle=1;align=left;verticalAlign=middle;spacingLeft=12;" value="Azure AI Search Index&#xa;- semantic + vector hybrid queries&#xa;- per-slide documents with deck context&#xa;- filterable by project, status, technologies" vertex="1">
+          <mxGeometry height="120" width="330" x="530" y="1699" as="geometry" />
         </mxCell>
-        <mxCell id="outSearch" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#1d4ed8;strokeWidth=2;fontSize=15;fontStyle=1;align=center;verticalAlign=middle;" value="Azure AI Search index&#xa;project-level retrieval layer" vertex="1">
-          <mxGeometry height="80" width="260" x="500" y="1659" as="geometry" />
+        <mxCell id="answerComp" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#1d4ed8;strokeWidth=2;fontSize=15;fontStyle=1;align=left;verticalAlign=middle;spacingLeft=12;" value="Backend AiSearchClient._generate_answer()&#xa;- retrieves top-k search results&#xa;- sends context + query to GPT-4o-mini&#xa;- returns synthesized answer with citations" vertex="1">
+          <mxGeometry height="120" width="370" x="930" y="1699" as="geometry" />
         </mxCell>
-        <mxCell id="outAgent" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#1d4ed8;strokeWidth=2;fontSize=15;fontStyle=1;align=center;verticalAlign=middle;" value="Foundry Agent&#xa;uses AI Search plus reasoning" vertex="1">
-          <mxGeometry height="80" width="260" x="850" y="1659" as="geometry" />
+        <mxCell id="stage5Why" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#fef2f2;strokeColor=#f59e0b;strokeWidth=1;fontSize=14;align=left;verticalAlign=middle;spacingLeft=12;" value="Why embedding and indexing live in the Backend&#xa;- backend owns the AI Search client and credentials&#xa;- embedding happens after processor returns; no need for processor to know about search index&#xa;- answer generation uses the same search client for RAG retrieval" vertex="1">
+          <mxGeometry height="80" width="560" x="1380" y="1719" as="geometry" />
         </mxCell>
-        <mxCell id="outApp" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#1d4ed8;strokeWidth=2;fontSize=15;fontStyle=1;align=center;verticalAlign=middle;" value="Streamlit App&#xa;chat, upload, dashboard" vertex="1">
-          <mxGeometry height="80" width="260" x="1200" y="1659" as="geometry" />
+        <mxCell id="outJsonStore" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#1d4ed8;strokeWidth=2;fontSize=15;fontStyle=1;align=left;verticalAlign=middle;spacingLeft=12;" value="Azure Files shared volume&#xa;data/processed/*.json&#xa;data/processed/assets/*.png" vertex="1">
+          <mxGeometry height="80" width="300" x="90" y="2012" as="geometry" />
         </mxCell>
-        <mxCell id="outBusiness" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#1d4ed8;strokeWidth=2;fontSize=15;fontStyle=1;align=left;verticalAlign=middle;spacingLeft=12;" value="Business-facing outcome&#xa;query projects by milestone, date, owner, status, dependency, or roadmap meaning" vertex="1">
-          <mxGeometry height="100" width="520" x="1550" y="1649" as="geometry" />
+        <mxCell id="outSearch" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#1d4ed8;strokeWidth=2;fontSize=15;fontStyle=1;align=center;verticalAlign=middle;" value="Azure AI Search index&#xa;per-slide hybrid retrieval layer" vertex="1">
+          <mxGeometry height="80" width="260" x="470" y="2012" as="geometry" />
         </mxCell>
-        <mxCell id="d1" edge="1" parent="1" source="inPptx" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;strokeColor=#64748b;strokeWidth=2;" target="inStorage">
+        <mxCell id="outBackend" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#1d4ed8;strokeWidth=2;fontSize=15;fontStyle=1;align=center;verticalAlign=middle;" value="Backend API&#xa;search with LLM answer generation&#xa;local fallback when AI Search is disabled" vertex="1">
+          <mxGeometry height="80" width="290" x="810" y="2012" as="geometry" />
+        </mxCell>
+        <mxCell id="outApp" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#1d4ed8;strokeWidth=2;fontSize=15;fontStyle=1;align=center;verticalAlign=middle;" value="React / Vite Frontend&#xa;search, upload, results dashboard&#xa;rendered slide image viewer" vertex="1">
+          <mxGeometry height="80" width="260" x="1180" y="2012" as="geometry" />
+        </mxCell>
+        <mxCell id="outBusiness" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#1d4ed8;strokeWidth=2;fontSize=15;fontStyle=1;align=left;verticalAlign=middle;spacingLeft=12;" value="Business-facing outcome&#xa;query projects by milestone, date, owner, status, dependency, technology, or roadmap meaning" vertex="1">
+          <mxGeometry height="100" width="520" x="1520" y="2002" as="geometry" />
+        </mxCell>
+        <mxCell id="d1" edge="1" parent="1" source="inPptx" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;strokeColor=#64748b;strokeWidth=2;" target="inFrontend">
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
-        <mxCell id="d2" edge="1" parent="1" source="inStorage" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;strokeColor=#64748b;strokeWidth=2;" target="inTrigger">
+        <mxCell id="d2" edge="1" parent="1" source="inFrontend" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;strokeColor=#64748b;strokeWidth=2;" target="inBackend">
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
-        <mxCell id="d3" edge="1" parent="1" source="inTrigger" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;strokeColor=#64748b;strokeWidth=2;" target="inFunction">
+        <mxCell id="d3" edge="1" parent="1" source="inBackend" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;strokeColor=#64748b;strokeWidth=2;" target="inProcessor">
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
-        <mxCell id="d4" edge="1" parent="1" source="inFunction" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;strokeColor=#c2410c;strokeWidth=2;jettySize=auto;orthogonalLoop=1;" target="libCustom">
+        <mxCell id="d4" edge="1" parent="1" source="inProcessor" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;strokeColor=#c2410c;strokeWidth=2;jettySize=auto;orthogonalLoop=1;" target="libExtractor">
           <mxGeometry relative="1" as="geometry">
             <Array as="points">
-              <mxPoint x="1035" y="190" />
-              <mxPoint x="320" y="190" />
+              <mxPoint x="1145" y="190" />
+              <mxPoint x="270" y="190" />
             </Array>
           </mxGeometry>
         </mxCell>
-        <mxCell id="d5" edge="1" parent="1" source="libCustom" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;strokeColor=#c2410c;strokeWidth=2;jettySize=auto;orthogonalLoop=1;" target="libPythonPptx">
-          <mxGeometry relative="1" as="geometry" />
-        </mxCell>
-        <mxCell id="d6" edge="1" parent="1" source="libPythonPptx" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;strokeColor=#c2410c;strokeWidth=2;jettySize=auto;orthogonalLoop=1;" target="triageOutput">
+        <mxCell id="d5" edge="1" parent="1" source="libExtractor" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;strokeColor=#c2410c;strokeWidth=2;jettySize=auto;orthogonalLoop=1;" target="triageOutput">
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
         <mxCell id="d7" edge="1" parent="1" source="triageOutput" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;strokeColor=#c2410c;strokeWidth=2;jettySize=auto;orthogonalLoop=1;" target="triageDecision">
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
-        <mxCell id="d8" edge="1" parent="1" source="triageDecision" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;strokeColor=#c2410c;strokeWidth=2;jettySize=auto;orthogonalLoop=1;" target="triageNo" value="No">
+        <mxCell id="d8a" edge="1" parent="1" source="triageDecision" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;strokeColor=#059669;strokeWidth=2;jettySize=auto;orthogonalLoop=1;" target="triageLocalOnly" value="local only">
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
-        <mxCell id="d9" edge="1" parent="1" source="triageDecision" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;strokeColor=#c2410c;strokeWidth=2;jettySize=auto;orthogonalLoop=1;" target="triageYes" value="Yes">
+        <mxCell id="d8b" edge="1" parent="1" source="triageDecision" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;strokeColor=#c2410c;strokeWidth=2;jettySize=auto;orthogonalLoop=1;" target="triageTextLLM" value="needs_llm">
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
-        <mxCell id="d10" edge="1" parent="1" source="triageYes" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;strokeColor=#c2410c;strokeWidth=2;jettySize=auto;orthogonalLoop=1;" target="renderComp">
+        <mxCell id="d9" edge="1" parent="1" source="triageDecision" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;strokeColor=#c2410c;strokeWidth=2;jettySize=auto;orthogonalLoop=1;" target="triageVisual" value="visual_heavy">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="d10" edge="1" parent="1" source="triageVisual" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;strokeColor=#c2410c;strokeWidth=2;jettySize=auto;orthogonalLoop=1;" target="renderComp">
           <mxGeometry relative="1" as="geometry">
             <Array as="points">
-              <mxPoint x="1560" y="545" />
-              <mxPoint x="1560" y="635" />
+              <mxPoint x="1235" y="510" />
+              <mxPoint x="260" y="510" />
             </Array>
           </mxGeometry>
         </mxCell>
@@ -229,69 +266,76 @@
         <mxCell id="d12" edge="1" parent="1" source="renderOutput" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;strokeColor=#c2410c;strokeWidth=2;jettySize=auto;orthogonalLoop=1;" target="gptVision">
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
+        <mxCell id="d12b" edge="1" parent="1" source="triageTextLLM" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;strokeColor=#c2410c;strokeWidth=2;jettySize=auto;orthogonalLoop=1;" target="gptTextOnly">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="1770" y="291" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
         <mxCell id="d13" edge="1" parent="1" source="gptVision" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;strokeColor=#c2410c;strokeWidth=2;jettySize=auto;orthogonalLoop=1;" target="visionOut">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="d13b" edge="1" parent="1" source="gptTextOnly" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;strokeColor=#c2410c;strokeWidth=2;jettySize=auto;orthogonalLoop=1;entryX=1;entryY=0.5;entryDx=0;entryDy=0;" target="visionOut">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="d14" edge="1" parent="1" source="triageLocalOnly" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;strokeColor=#059669;strokeWidth=2;jettySize=auto;orthogonalLoop=1;exitX=0.5;exitY=1;exitDx=0;exitDy=0;" target="mergeComp">
           <mxGeometry relative="1" as="geometry">
             <Array as="points">
-              <mxPoint x="2195" y="804" />
+              <mxPoint x="1160" y="600" />
+              <mxPoint x="255" y="600" />
             </Array>
           </mxGeometry>
         </mxCell>
-        <mxCell id="d14" edge="1" parent="1" source="triageNo" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;strokeColor=#c2410c;strokeWidth=2;jettySize=auto;orthogonalLoop=1;exitX=0.5;exitY=1;exitDx=0;exitDy=0;" target="mergeInput">
+        <mxCell id="d15" edge="1" parent="1" source="visionOut" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;strokeColor=#c2410c;strokeWidth=2;jettySize=auto;orthogonalLoop=1;" target="mergeComp">
           <mxGeometry relative="1" as="geometry">
             <Array as="points">
-              <mxPoint x="1610" y="580" />
-              <mxPoint x="1210" y="580" />
+              <mxPoint x="925" y="1130" />
+              <mxPoint x="330" y="1130" />
             </Array>
           </mxGeometry>
         </mxCell>
-        <mxCell id="d15" edge="1" parent="1" source="visionOut" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;strokeColor=#c2410c;strokeWidth=2;jettySize=auto;orthogonalLoop=1;" target="mergeInput">
+        <mxCell id="d17" edge="1" parent="1" source="mergeComp" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;strokeColor=#c2410c;strokeWidth=2;jettySize=auto;orthogonalLoop=1;" target="deckMetadata">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="d18" edge="1" parent="1" source="deckMetadata" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;strokeColor=#c2410c;strokeWidth=2;jettySize=auto;orthogonalLoop=1;" target="jsonSchema">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="d19" edge="1" parent="1" source="jsonSchema" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;strokeColor=#1d4ed8;strokeWidth=2;jettySize=auto;orthogonalLoop=1;exitX=0.5;exitY=1;exitDx=0;exitDy=0;" target="embedComp">
           <mxGeometry relative="1" as="geometry">
             <Array as="points">
-              <mxPoint x="2195" y="1070" />
-              <mxPoint x="1110" y="1070" />
+              <mxPoint x="1025" y="1600" />
+              <mxPoint x="280" y="1600" />
             </Array>
+            <mxPoint x="1005" y="1451" as="sourcePoint" />
           </mxGeometry>
         </mxCell>
-        <mxCell id="d16" edge="1" parent="1" source="triageOutput" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;strokeColor=#c2410c;strokeWidth=2;jettySize=auto;orthogonalLoop=1;entryX=0.25;entryY=0;entryDx=0;entryDy=0;" target="mergeInput">
+        <mxCell id="d20" edge="1" parent="1" source="embedComp" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;strokeColor=#1d4ed8;strokeWidth=2;jettySize=auto;orthogonalLoop=1;" target="indexComp">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="d20b" edge="1" parent="1" source="indexComp" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;strokeColor=#1d4ed8;strokeWidth=2;jettySize=auto;orthogonalLoop=1;" target="answerComp">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="d21" edge="1" parent="1" source="jsonSchema" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;strokeColor=#1d4ed8;strokeWidth=2;jettySize=auto;orthogonalLoop=1;exitX=0;exitY=0.75;exitDx=0;exitDy=0;" target="outJsonStore">
           <mxGeometry relative="1" as="geometry">
             <Array as="points">
-              <mxPoint x="1045" y="935" />
-              <mxPoint x="1025" y="935" />
-            </Array>
-          </mxGeometry>
-        </mxCell>
-        <mxCell id="d17" edge="1" parent="1" source="mergeInput" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;strokeColor=#c2410c;strokeWidth=2;jettySize=auto;orthogonalLoop=1;" target="mergeComp">
-          <mxGeometry relative="1" as="geometry" />
-        </mxCell>
-        <mxCell id="d18" edge="1" parent="1" source="mergeComp" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;strokeColor=#c2410c;strokeWidth=2;jettySize=auto;orthogonalLoop=1;" target="jsonSchema">
-          <mxGeometry relative="1" as="geometry" />
-        </mxCell>
-        <mxCell id="d19" edge="1" parent="1" source="jsonSchema" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;strokeColor=#c2410c;strokeWidth=2;jettySize=auto;orthogonalLoop=1;" target="embedComp">
-          <mxGeometry relative="1" as="geometry" />
-        </mxCell>
-        <mxCell id="d20" edge="1" parent="1" source="embedComp" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;strokeColor=#c2410c;strokeWidth=2;jettySize=auto;orthogonalLoop=1;" target="indexComp">
-          <mxGeometry relative="1" as="geometry" />
-        </mxCell>
-        <mxCell id="d21" edge="1" parent="1" source="jsonSchema" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;strokeColor=#1d4ed8;strokeWidth=2;jettySize=auto;orthogonalLoop=1;" target="outJsonStore">
-          <mxGeometry relative="1" as="geometry">
-            <Array as="points">
-              <mxPoint x="1800" y="1543" />
-              <mxPoint x="250" y="1543" />
+              <mxPoint x="860" y="1380" />
+              <mxPoint x="820" y="1380" />
+              <mxPoint x="820" y="1410" />
+              <mxPoint x="610" y="1410" />
+              <mxPoint x="610" y="1560" />
+              <mxPoint x="-50" y="1560" />
+              <mxPoint x="-50" y="2051" />
             </Array>
           </mxGeometry>
         </mxCell>
         <mxCell id="d22" edge="1" parent="1" source="indexComp" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;strokeColor=#1d4ed8;strokeWidth=2;jettySize=auto;orthogonalLoop=1;" target="outSearch">
-          <mxGeometry relative="1" as="geometry">
-            <Array as="points">
-              <mxPoint x="2350" y="1573" />
-              <mxPoint x="630" y="1573" />
-            </Array>
-          </mxGeometry>
-        </mxCell>
-        <mxCell id="d23" edge="1" parent="1" source="outSearch" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;strokeColor=#1d4ed8;strokeWidth=2;jettySize=auto;orthogonalLoop=1;" target="outAgent">
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
-        <mxCell id="d24" edge="1" parent="1" source="outAgent" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;strokeColor=#1d4ed8;strokeWidth=2;jettySize=auto;orthogonalLoop=1;" target="outApp">
+        <mxCell id="d23" edge="1" parent="1" source="outSearch" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;strokeColor=#1d4ed8;strokeWidth=2;jettySize=auto;orthogonalLoop=1;" target="outBackend">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="d24" edge="1" parent="1" source="outBackend" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;strokeColor=#1d4ed8;strokeWidth=2;jettySize=auto;orthogonalLoop=1;" target="outApp">
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
         <mxCell id="d25" edge="1" parent="1" source="outApp" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;strokeColor=#1d4ed8;strokeWidth=2;jettySize=auto;orthogonalLoop=1;" target="outBusiness">
